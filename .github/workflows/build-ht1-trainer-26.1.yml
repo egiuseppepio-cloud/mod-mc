@@ -1879,7 +1879,7 @@ jobs:
           mirror = "maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }"
           if needle not in settings:
               raise SystemExit("mavenCentral() repository declaration not found")
-          settings = settings.replace(needle, mirror + "\\n\\t\\t" + needle, 1)
+          settings = settings.replace(needle, mirror + chr(10) + chr(9) * 2 + needle, 1)
           path.write_text(settings)
           print("Added Google-hosted Maven Central mirror before Maven Central")
           PY
