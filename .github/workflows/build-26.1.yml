@@ -44,7 +44,7 @@ jobs:
 
       - name: Compile complete Fabric mod JAR
         working-directory: upstream
-        run: ./gradlew --no-daemon --stacktrace :herobot-mod:shadowJar
+        run: bash ./gradlew --no-daemon --stacktrace :herobot-mod:shadowJar
 
       - name: Upload HeroBot JAR
         uses: actions/upload-artifact@v4
