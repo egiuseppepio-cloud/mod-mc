@@ -102,4 +102,12 @@ replace(
     '"minecraft": "26.1"',
 )
 
+# Minecraft 26.1 runs on Java 25; update all common/client/optional Mixin configs.
+for mixin_config in (
+    "herobot-mod/src/main/resources/herobot.mixins.json",
+    "herobot-mod/src/main/resources/herobot.carpet.mixins.json",
+    "herobot-mod/src/client/resources/herobot.client.mixins.json",
+):
+    replace(mixin_config, '"compatibilityLevel": "JAVA_21"', '"compatibilityLevel": "JAVA_25"')
+
 print(f"Applied HeroBot Fabric 26.1 build migration in {root}")
