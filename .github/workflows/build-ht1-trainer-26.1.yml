@@ -1886,7 +1886,7 @@ jobs:
 
           build_path = Path("ht1-trainer/build.gradle")
           build = build_path.read_text()
-          old = "repositories {\\n}"
+          old = "repositories {" + chr(10) + "}"
           new = """repositories {
               maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
               mavenCentral()
