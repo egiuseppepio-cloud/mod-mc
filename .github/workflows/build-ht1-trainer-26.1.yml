@@ -1902,10 +1902,6 @@ jobs:
             fi
           done
           exit 1
-        working-directory: ht1-trainer
-        run: |
-          set -o pipefail
-          gradle build --no-daemon --console=plain 2>&1 | tee ../build.log
       - name: Error summary
         if: always()
         run: |
