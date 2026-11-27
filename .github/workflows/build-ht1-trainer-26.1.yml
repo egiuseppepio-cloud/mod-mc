@@ -1873,15 +1873,30 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
 
-          path = Path("ht1-trainer/settings.gradle")
-          settings = path.read_text()
-          needle = "mavenCentral()"
-          mirror = "maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }"
-          if needle not in settings:
-              raise SystemExit("mavenCentral() repository declaration not found")
-          settings = settings.replace(needle, mirror + chr(10) + chr(9) * 2 + needle, 1)
-          path.write_text(settings)
-          print("Added Google-hosted Maven Central mirror before Maven Central")
+          mirror_url = "https://maven-central.storage-download.googleapis.com/maven2/"
+          settings_path = Path("ht1-trainer/settings.gradle")
+          settings = settings_path.read_text()
+          if "mavenCentral()" in settings and mirror_url not in settings:
+              settings = settings.replace(
+                  "mavenCentral()",
+                  "maven { url = '" + mirror_url + "' }" + chr(10) + chr(9) * 2 + "mavenCentral()",
+                  1,
+              )
+              settings_path.write_text(settings)
+
+          build_path = Path("ht1-trainer/build.gradle")
+          build = build_path.read_text()
+          old = "repositories {\\n}"
+          new = """repositories {
+              maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+              mavenCentral()
+          }"""
+          if old in build:
+              build = build.replace(old, new, 1)
+          elif mirror_url not in build:
+              raise SystemExit("Could not locate project repositories block in build.gradle")
+          build_path.write_text(build)
+          print("Configured Maven Central mirror for plugin and project dependencies")
           PY
       - name: Build mod
         working-directory: ht1-trainer
