@@ -1,0 +1,55 @@
+name: Build HeroBot for Minecraft 26.1
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-fabric:
+    name: Build Fabric JAR (Minecraft 26.1)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out build recipe
+        uses: actions/checkout@v4
+
+      - name: Check out upstream HeroBot source
+        uses: actions/checkout@v4
+        with:
+          repository: HerobaneNair/HeRoBot
+          ref: master
+          path: upstream
+          persist-credentials: false
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+          cache-dependency-path: upstream/**/*.gradle*
+
+      - name: Apply 26.1 build migration
+        run: python3 patches/port_26_1.py upstream
+
+      - name: Record upstream revision
+        working-directory: upstream
+        run: |
+          echo "Upstream commit: $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Minecraft target: 26.1" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Java: $(java -version 2>&1 | head -n 1)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Compile complete Fabric mod JAR
+        working-directory: upstream
+        run: ./gradlew --no-daemon --stacktrace :herobot-mod:shadowJar
+
+      - name: Upload HeroBot JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: herobot-fabric-26.1
+          path: upstream/herobot-mod/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
