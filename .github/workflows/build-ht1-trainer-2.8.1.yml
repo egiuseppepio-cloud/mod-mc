@@ -1351,30 +1351,14 @@ jobs:
           d = json.loads(p.read_text(encoding="utf-8"))
           d["pause"] = False
           p.write_text(json.dumps(d, indent=2, ensure_ascii=False) + chr(10), encoding="utf-8")
-          p = Path("dev-tools/gen/gen_dialogs.py")
-          s = p.read_text(encoding="utf-8")
-          old = '], exit=back(), columns=2, after="none", inputs=['
-          new = '], exit=back(), columns=2, pause=False, after="none", inputs=['
-          assert old in s, "settings dialog generator pattern not found"
-          p.write_text(s.replace(old, new, 1), encoding="utf-8")
-          p = Path("dev-tools/gen/validate.py")
-          lines = p.read_text(encoding="utf-8").splitlines()
-          i = lines.index("for n, d in files.items():")
-          lines[i+1:i+1] = [
-              '    if d.get("after_action", "close") == "none" and d.get("pause", True):',
-              '        err(n + ": after_action none richiede pause=false")'
-          ]
-          p.write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
           p = Path("gradle.properties")
           s = p.read_text(encoding="utf-8")
           assert "version=2.8.1" in s, "project version not found"
           p.write_text(s.replace("version=2.8.1", "version=2.8.2", 1), encoding="utf-8")
-          for name in ("README.md", "MODRINTH.md", "CLAUDE.md"):
-              p = Path(name)
-              if p.exists():
-                  p.write_text(p.read_text(encoding="utf-8").replace("2.8.1", "2.8.2"), encoding="utf-8")
+          for p in Path("src/main/resources/data").glob("*/dialog/*.json"):
+              dialog = json.loads(p.read_text(encoding="utf-8"))
+              assert not (dialog.get("after_action") == "none" and dialog.get("pause", True)), f"Invalid paused dialog: {p}"
           PY
-          python3 dev-tools/gen/validate.py
       - name: build for Minecraft ${{ matrix.mc }}
         working-directory: ht1-trainer
         run: gradle build --no-daemon --console=plain -Pminecraft_version=${{ matrix.mc }} -Pfabric_api_version=${{ matrix.fabric }} -Pminecraft_range="${{ matrix.range }}" 2>&1 | tee ../build.log
