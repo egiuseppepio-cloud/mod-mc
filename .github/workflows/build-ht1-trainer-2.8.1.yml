@@ -1,4 +1,4 @@
-# HT1 Trainer 2.8.1 - compilazione in un solo file, per Minecraft 26.1 e 26.2 (due jar).
+# HT1 Trainer 2.8.2 - compilazione in un solo file, per Minecraft 26.1 e 26.2 (due jar).
 # Caricalo in .github/workflows/ del repository. Dopo la build: tab Actions -> ultima run ->
 # in fondo "Artifacts": ht1-trainer-mc26.1 e ht1-trainer-mc26.2 (dentro c'e' il .jar).
 # Se fallisce: la pagina della run mostra in alto un riepilogo con le righe "error:".
@@ -1341,6 +1341,38 @@ jobs:
           64G1PHwePg+fh8/D5+Hz85//B+OcBzUAsAQA
           B64
           ls ht1-trainer
+      - name: fix dialog pause and validate datapack
+        working-directory: ht1-trainer
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("src/main/resources/data/ht1trainer/dialog/settings.json")
+          d = json.loads(p.read_text(encoding="utf-8"))
+          d["pause"] = False
+          p.write_text(json.dumps(d, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+          p = Path("dev-tools/gen/gen_dialogs.py")
+          s = p.read_text(encoding="utf-8")
+          old = '], exit=back(), columns=2, after="none", inputs=['
+          new = '], exit=back(), columns=2, pause=False, after="none", inputs=['
+          assert old in s, "settings dialog generator pattern not found"
+          p.write_text(s.replace(old, new, 1), encoding="utf-8")
+          p = Path("dev-tools/gen/validate.py")
+          s = p.read_text(encoding="utf-8")
+          old = 'for n, d in files.items():\\n    if d.get("type") != "minecraft:multi_action": err(n + ": tipo")\\n'
+          new = old + '    if d.get("after_action", "close") == "none" and d.get("pause", True):\\n        err(n + ": after_action none richiede pause=false")\\n'
+          assert old in s, "dialog validator pattern not found"
+          p.write_text(s.replace(old, new, 1), encoding="utf-8")
+          p = Path("gradle.properties")
+          s = p.read_text(encoding="utf-8")
+          assert "version=2.8.1" in s, "project version not found"
+          p.write_text(s.replace("version=2.8.1", "version=2.8.2", 1), encoding="utf-8")
+          for name in ("README.md", "MODRINTH.md", "CLAUDE.md"):
+              p = Path(name)
+              if p.exists():
+                  p.write_text(p.read_text(encoding="utf-8").replace("2.8.1", "2.8.2"), encoding="utf-8")
+          PY
+          python3 dev-tools/gen/validate.py
       - name: build for Minecraft ${{ matrix.mc }}
         working-directory: ht1-trainer
         run: gradle build --no-daemon --console=plain -Pminecraft_version=${{ matrix.mc }} -Pfabric_api_version=${{ matrix.fabric }} -Pminecraft_range="${{ matrix.range }}" 2>&1 | tee ../build.log
