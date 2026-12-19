@@ -9,6 +9,11 @@ base {
     archivesName = "betterhitreg-integrated"
 }
 
+repositories {
+    maven { url = "https://maven.fabricmc.net/" }
+    mavenCentral()
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:26.1"
 
