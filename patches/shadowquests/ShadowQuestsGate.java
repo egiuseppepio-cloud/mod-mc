@@ -43,18 +43,21 @@ public final class ShadowQuestsGate extends Screen {
     }
 
     /**
-     * Adds the unlabeled 9x9 entry point only when both BetterHitreg switches are ON.
-     * The ordinary entity selector and all installed-mod/keybind entries remain visible.
+     * Adds the unlabeled 9x9 entry point only when both BetterHitreg consent
+     * switches are ON. BetterHitreg itself stays visible in the Mods menu.
      */
     public static Button createEntry(ConfigScreen screen) {
-        return Button.builder(Component.empty(),
-                        button -> Minecraft.getInstance().setScreen(new ShadowQuestsGate(screen)))
+        return Button.builder(Component.empty(), button -> {
+                    if (isSuiteEnabled()) {
+                        Minecraft.getInstance().setScreen(new ShadowQuestsGate(screen));
+                    }
+                })
                 .size(9, 9)
                 .pos(1, 1)
                 .build();
     }
 
-    /** Called by BetterHitreg's emergency switch. */
+    /** Called by BetterHitreg when its two-switch gate enters emergency mode. */
     public static void emergencyDisableVisuals() {
         ConfigManager.setOutliningEntities(false);
         for (net.reentityoutliner.util.EntityTypesProperties settings

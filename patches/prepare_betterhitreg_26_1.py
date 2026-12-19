@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Patch BetterHitreg master into the Minecraft 26.1 suite parent."""
+"""Patch BetterHitreg into the Minecraft 26.1 parent of the integrated suite."""
 from pathlib import Path
 import shutil
 import sys
@@ -19,12 +19,12 @@ def replace_once(relative_path: str, old: str, new: str) -> None:
     path.write_text(source.replace(old, new, 1), encoding="utf-8")
 
 
-# Build against the exact 26.1 toolchain with the Java 25 runtime.
+# Build against the requested Minecraft 26.1 / Fabric / Java 25 toolchain.
 replace_once("build.gradle", "minecraftVersion = '26.3'", "minecraftVersion = '26.1'")
 replace_once("build.gradle", "loaderVersion = '0.19.3'", "loaderVersion = '0.18.5'")
 replace_once("build.gradle", "fabricVersion = 'auto'", "fabricVersion = '0.145.1+26.1'")
 
-# Add two persisted BetterHitreg switches. BOTH are required to unlock any nested module.
+# Two persistent consent switches in BetterHitreg. Both must be checked.
 replace_once(
     "src/main/java/you/jass/betterhitreg/settings/Toggle.java",
     "import you.jass.betterhitreg.utility.MultiVersion;",
@@ -34,7 +34,7 @@ replace_once(
     "src/main/java/you/jass/betterhitreg/settings/Toggle.java",
     '    TOGGLE("toggle", "custom hitreg", true),',
     '''    TOGGLE("toggle", "custom hitreg", true),
-    INTEGRATED_TOOLS("integratedTools", "integrated tools", false),
+    INTEGRATED_TOOLS("integratedTools", "integrated add-ons", false),
     CONFIRM_SERVER_PERMISSION("confirmServerPermission", "confirm server permission", false),''',
 )
 replace_once(
@@ -46,7 +46,7 @@ replace_once(
         }""",
 )
 
-# Add two visible checkboxes at the bottom of BetterHitreg's settings screen.
+# Add both checkboxes to BetterHitreg's own Custom Settings screen.
 replace_once(
     "src/main/java/you/jass/betterhitreg/ui/UIScreen.java",
     "        int panelHeight = 260;",
@@ -71,7 +71,7 @@ replace_once(
                 panelWidthCenter - column1Start,
                 panelHeightCenter + 144,
                 10, horizontalGap,
-                font, "Enable Integrated Suite",
+                font, "Enable Integrated Add-ons",
                 checkbox, true,
                 Toggle.INTEGRATED_TOOLS.toggled(),
                 checked -> Toggle.INTEGRATED_TOOLS.toggle()
@@ -89,8 +89,7 @@ replace_once(
     }''',
 )
 
-# Ensure the add-on gate is initialized after BetterHitreg settings are loaded,
-# and continuously enforce emergency shutdown if either checkbox is switched off.
+# Initialize the gate after settings have loaded and enforce it on client ticks.
 replace_once(
     "src/main/java/you/jass/betterhitreg/BetterHitreg.java",
     "        Settings.initialize();\n        Style.updateAll();",
@@ -102,10 +101,9 @@ replace_once(
     "        ClientTickEvents.START_CLIENT_TICK.register(client -> tick());\n        ClientTickEvents.END_CLIENT_TICK.register(client -> AddonGate.enforce());",
 )
 
-# Add the gate controller to BetterHitreg's source set.
 target = ROOT / "src/main/java/you/jass/betterhitreg/AddonGate.java"
 target.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(RECIPE / "betterhitreg" / "AddonGate.java", target)
 
-print("Prepared BetterHitreg as the Minecraft 26.1 / Java 25 suite parent.")
-print("Integrated modules require BOTH BetterHitreg switches to be ON.")
+print("Prepared BetterHitreg as the visible parent mod for Minecraft 26.1.")
+print("The nested suite is locked until BOTH BetterHitreg consent switches are ON.")

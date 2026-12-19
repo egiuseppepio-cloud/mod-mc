@@ -42,8 +42,9 @@ public final class ShadowQuestsPlayersScreen extends Screen {
                         return;
                     }
                     boolean next = !ChestEspBridge.isEnabled();
-                    ChestEspBridge.setEnabled(next);
-                    button.setMessage(chestEspLabel());
+                    boolean changed = ChestEspBridge.setEnabled(next);
+                    button.setMessage(changed ? chestEspLabel()
+                            : Component.literal("ChestESP: NOT AVAILABLE"));
                 })
                 .size(230, 22)
                 .pos(left, top + 28)

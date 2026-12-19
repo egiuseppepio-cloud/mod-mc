@@ -1,0 +1,216 @@
+name: Build BetterHitreg Integrated Suite for Minecraft 26.1
+
+on:
+  push:
+    branches: [betterhitreg-suite-26.1]
+    paths:
+      - "patches/**"
+      - "betterhitreg-suite/**"
+      - ".github/workflows/build-betterhitreg-suite-26.1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile integrated Fabric JAR (Minecraft 26.1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Check out build recipe
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out BetterHitreg source
+        uses: actions/checkout@v4
+        with:
+          repository: jasspir/BetterHitreg
+          ref: b7c0e8fe8b6f72c044ed8299bfc0a5a32f173a71
+          path: betterhitreg
+          persist-credentials: false
+
+      - name: Check out Freecam source
+        uses: actions/checkout@v4
+        with:
+          repository: MinecraftFreecam/Freecam
+          ref: 0ae7c2156325afc8bd7b1c7a0241b767fdbd6b04
+          path: freecam
+          persist-credentials: false
+
+      - name: Check out ReEntityOutliner source for ShadowQuests
+        uses: actions/checkout@v4
+        with:
+          repository: SioGabx/ReEntityOutliner
+          ref: deec738f0a59e71838e2bf8df3e352f6dcbfdd83
+          path: upstream
+          persist-credentials: false
+
+      - name: Check out ChestESP source
+        uses: actions/checkout@v4
+        with:
+          repository: Wurst-Imperium/ChestESP
+          ref: 8e38f249e1ca82055d1d45d986cb259431e33cda
+          path: chestesp
+          persist-credentials: false
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+          cache-dependency-path: |
+            betterhitreg/gradle/wrapper/gradle-wrapper.properties
+            freecam/gradle/wrapper/gradle-wrapper.properties
+            upstream/gradle/wrapper/gradle-wrapper.properties
+            chestesp/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Apply BetterHitreg 26.1 integration patch
+        run: python3 patches/prepare_betterhitreg_26_1.py betterhitreg
+
+      - name: Apply Freecam 26.1 gate and Controls patch
+        run: python3 patches/prepare_freecam_26_1.py freecam
+
+      - name: Prepare ShadowQuests 26.1
+        run: python3 patches/shadowquests_26_1.py upstream
+
+      - name: Prepare ChestESP 26.1 with optional analytics disabled
+        run: python3 patches/prepare_chestesp_26_1.py chestesp
+
+      - name: Make Gradle wrappers executable
+        run: |
+          chmod +x betterhitreg/gradlew
+          chmod +x freecam/gradlew
+          chmod +x upstream/gradlew
+          chmod +x chestesp/gradlew
+
+      - name: Build BetterHitreg
+        working-directory: betterhitreg
+        run: ./gradlew --no-daemon --stacktrace build
+
+      - name: Build Freecam for Minecraft 26.1
+        working-directory: freecam
+        run: ./gradlew --no-daemon --stacktrace :26.1:fabric:buildAndCollect
+
+      - name: Build ShadowQuests
+        working-directory: upstream
+        run: ./gradlew --no-daemon --stacktrace :fabric:build
+
+      - name: Build ChestESP
+        working-directory: chestesp
+        run: ./gradlew --no-daemon --stacktrace spotlessApply build
+
+      - name: Assemble ShadowQuests with nested ChestESP
+        run: |
+          python3 - <<'PY'
+          import json
+          import zipfile
+          from pathlib import Path
+
+          def find_mod(root, mod_id):
+              matches = []
+              for path in Path(root).rglob("*.jar"):
+                  if path.name.endswith(("-sources.jar", "-javadoc.jar")):
+                      continue
+                  try:
+                      with zipfile.ZipFile(path) as archive:
+                          meta = json.loads(archive.read("fabric.mod.json"))
+                      if meta.get("id") == mod_id:
+                          matches.append(path)
+                  except (KeyError, OSError, zipfile.BadZipFile, json.JSONDecodeError):
+                      continue
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected one {mod_id} JAR under {root}; found: {matches}")
+              return matches[0]
+
+          shadow = find_mod("upstream/fabric/build", "reentityoutliner")
+          chest = find_mod("chestesp/build", "chestesp")
+          out = Path("build/ShadowQuests-fabric-26.1.jar")
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_bytes(shadow.read_bytes())
+          print(f"ShadowQuests source JAR: {shadow}")
+          print(f"ChestESP source JAR: {chest}")
+          print(f"ShadowQuests staging JAR: {out}")
+          PY
+          python3 patches/embed_chestesp.py build/ShadowQuests-fabric-26.1.jar "$(find chestesp/build -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+
+      - name: Assemble BetterHitreg parent with ShadowQuests and Freecam
+        run: |
+          python3 - <<'PY'
+          import json
+          import zipfile
+          from pathlib import Path
+
+          def find_mod(root, mod_id):
+              matches = []
+              for path in Path(root).rglob("*.jar"):
+                  if path.name.endswith(("-sources.jar", "-javadoc.jar")):
+                      continue
+                  try:
+                      with zipfile.ZipFile(path) as archive:
+                          meta = json.loads(archive.read("fabric.mod.json"))
+                      if meta.get("id") == mod_id:
+                          matches.append(path)
+                  except (KeyError, OSError, zipfile.BadZipFile, json.JSONDecodeError):
+                      continue
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected one {mod_id} JAR under {root}; found: {matches}")
+              return matches[0]
+
+          better = find_mod("betterhitreg/build", "betterhitreg")
+          freecam = find_mod("freecam", "freecam")
+          out = Path("build/BetterHitreg-suite-fabric-26.1.jar")
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_bytes(better.read_bytes())
+          print(f"BetterHitreg source JAR: {better}")
+          print(f"Freecam source JAR: {freecam}")
+          print(f"BetterHitreg staging JAR: {out}")
+          PY
+          python3 patches/embed_integrated_suite.py build/BetterHitreg-suite-fabric-26.1.jar build/ShadowQuests-fabric-26.1.jar "$(find freecam -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | while read f; do unzip -p "$f" fabric.mod.json 2>/dev/null | grep -q '"id"[[:space:]]*:[[:space:]]*"freecam"' && echo "$f" && break; done)"
+
+      - name: Verify final BetterHitreg suite JAR
+        run: |
+          python3 - <<'PY'
+          import json
+          import zipfile
+          from pathlib import Path
+
+          jar = Path("build/BetterHitreg-suite-fabric-26.1.jar")
+          with zipfile.ZipFile(jar) as archive:
+              parent = json.loads(archive.read("fabric.mod.json"))
+              assert parent["name"] == "BetterHitreg", parent.get("name")
+              assert parent["id"] == "betterhitreg", parent.get("id")
+              assert parent["depends"]["minecraft"] == "26.1", parent["depends"]
+              assert parent["depends"]["java"] == ">=25", parent["depends"]
+              assert {item["file"] for item in parent.get("jars", [])} == {
+                  "META-INF/jars/shadowquests.jar",
+                  "META-INF/jars/freecam.jar",
+              }
+
+              with zipfile.ZipFile(archive.open("META-INF/jars/shadowquests.jar")) as shadow:
+                  shadow_meta = json.loads(shadow.read("fabric.mod.json"))
+                  assert shadow_meta["name"] == "ShadowQuests"
+                  assert shadow_meta["id"] == "reentityoutliner"
+                  assert {"file": "META-INF/jars/chestesp.jar"} in shadow_meta.get("jars", [])
+                  with zipfile.ZipFile(shadow.open("META-INF/jars/chestesp.jar")) as chest:
+                      chest_meta = json.loads(chest.read("fabric.mod.json"))
+                      assert chest_meta["id"] == "chestesp"
+
+              with zipfile.ZipFile(archive.open("META-INF/jars/freecam.jar")) as freecam:
+                  freecam_meta = json.loads(freecam.read("fabric.mod.json"))
+                  assert freecam_meta["id"] == "freecam"
+
+          print(f"Verified {jar} ({jar.stat().st_size} bytes)")
+          print("Parent: BetterHitreg; nested modules: ShadowQuests (with ChestESP) and Freecam.")
+          PY
+
+      - name: Upload BetterHitreg integrated suite
+        uses: actions/upload-artifact@v4
+        with:
+          name: betterhitreg-suite-fabric-26.1
+          path: build/BetterHitreg-suite-fabric-26.1.jar
+          if-no-files-found: error
+          retention-days: 30
