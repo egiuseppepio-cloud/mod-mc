@@ -29,13 +29,22 @@ public final class ShadowQuestsGate extends Screen {
     private Button submit;
 
     public ShadowQuestsGate(Screen parent) {
-        super(Component.literal("ShadowQuests · Player access"));
+        super(Component.literal("Advanced Integrated Tools - Password"));
         this.parent = parent;
     }
 
+    public static boolean isSuiteEnabled() {
+        try {
+            Class<?> gate = Class.forName("you.jass.betterhitreg.AddonGate");
+            return Boolean.TRUE.equals(gate.getMethod("isEnabled").invoke(null));
+        } catch (ReflectiveOperationException | LinkageError exception) {
+            return false;
+        }
+    }
+
     /**
-     * Adds a tiny, unlabeled entry point at the top-left of the entity selector.
-     * Player entities are excluded from the ordinary selector by the build patch.
+     * Adds the unlabeled 9x9 entry point only when both BetterHitreg switches are ON.
+     * The ordinary entity selector and all installed-mod/keybind entries remain visible.
      */
     public static Button createEntry(ConfigScreen screen) {
         return Button.builder(Component.empty(),
@@ -43,6 +52,30 @@ public final class ShadowQuestsGate extends Screen {
                 .size(9, 9)
                 .pos(1, 1)
                 .build();
+    }
+
+    /** Called by BetterHitreg's emergency switch. */
+    public static void emergencyDisableVisuals() {
+        ConfigManager.setOutliningEntities(false);
+        for (net.reentityoutliner.util.EntityTypesProperties settings
+                : ConfigManager.outlinedEntityTypes.values()) {
+            if (settings != null) {
+                settings.outlined = false;
+            }
+        }
+        ConfigManager.save();
+    }
+
+    /** Called by the emergency button in the advanced panel. */
+    public static void emergencyDisableSuite() {
+        try {
+            Class<?> gate = Class.forName("you.jass.betterhitreg.AddonGate");
+            gate.getMethod("emergencyDisable").invoke(null);
+        } catch (ReflectiveOperationException | LinkageError exception) {
+            emergencyDisableVisuals();
+            ChestEspBridge.setEnabled(false);
+            FreecamBridge.emergencyDisable();
+        }
     }
 
     @Override
@@ -77,6 +110,11 @@ public final class ShadowQuestsGate extends Screen {
     }
 
     private void unlock() {
+        if (!isSuiteEnabled()) {
+            submit.setMessage(Component.literal("Enable both BetterHitreg switches first"));
+            return;
+        }
+
         char[] candidate = password.getValue().toCharArray();
         try {
             if (candidate.length < 6) {
@@ -126,7 +164,6 @@ public final class ShadowQuestsGate extends Screen {
         }
 
         int iterations = Integer.parseInt(parts[1]);
-        // Bound the stored work factor to avoid a corrupted file causing excessive CPU use.
         if (iterations < 100_000 || iterations > 500_000) {
             return false;
         }
@@ -158,6 +195,6 @@ public final class ShadowQuestsGate extends Screen {
         if (configDirectory == null) {
             configDirectory = Path.of("config");
         }
-        return configDirectory.resolve("shadowquests.players.pwd");
+        return configDirectory.resolve("betterhitreg.integrated-tools.pwd");
     }
 }
