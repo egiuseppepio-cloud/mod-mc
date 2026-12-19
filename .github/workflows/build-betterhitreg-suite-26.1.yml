@@ -170,8 +170,14 @@ jobs:
           print(f"Integration Mixin JAR: {integration}")
           print(f"Official Freecam 26.1-line release JAR: {freecam}")
           PY
-          python3 patches/merge_betterhitreg_integration.py "$out" "$integration"
-          python3 patches/embed_integrated_suite.py "$out" build/ShadowQuests-fabric-26.1.jar "$freecam"
+          BETTERHITREG_OUT="build/BetterHitreg-suite-fabric-26.1.jar"
+          INTEGRATION_JAR="integrated/build/libs/betterhitreg-integrated-1.0.0.jar"
+          FREECAM_JAR="integrated/libs/Freecam.jar"
+          test -f "$BETTERHITREG_OUT"
+          test -f "$INTEGRATION_JAR"
+          test -f "$FREECAM_JAR"
+          python3 patches/merge_betterhitreg_integration.py "$BETTERHITREG_OUT" "$INTEGRATION_JAR"
+          python3 patches/embed_integrated_suite.py "$BETTERHITREG_OUT" build/ShadowQuests-fabric-26.1.jar "$FREECAM_JAR"
 
       - name: Verify final BetterHitreg suite JAR
         run: |
