@@ -115,7 +115,9 @@ jobs:
           print(f"ShadowQuests metadata verified: {metadata['name']} / {metadata['depends']['minecraft']} / Java {metadata['depends']['java']}")
           print(f"ChestESP runtime JAR: {chest_jars[0]}")
           PY
-          python3 ../patches/embed_chestesp.py build/ShadowQuests-fabric-26.1-26.1.2.4.jar ../chestesp/build/libs/*.jar
+          CHESTESP_JAR="$(find ../chestesp/build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+          test -n "$CHESTESP_JAR"
+          python3 ../patches/embed_chestesp.py build/ShadowQuests-fabric-26.1-26.1.2.4.jar "$CHESTESP_JAR"
           python3 - <<'PY'
           import json
           import zipfile
