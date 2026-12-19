@@ -6,6 +6,8 @@ on:
     paths:
       - "patches/shadowquests/**"
       - "patches/shadowquests_26_1.py"
+      - "patches/prepare_chestesp_26_1.py"
+      - "patches/embed_chestesp.py"
       - "shadowquests/**"
       - ".github/workflows/build-shadowquests-26.1.yml"
   workflow_dispatch:
@@ -17,7 +19,7 @@ jobs:
   build-fabric:
     name: Compile Fabric JAR (Minecraft 26.1)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - name: Check out build recipe
@@ -33,40 +35,58 @@ jobs:
           path: upstream
           persist-credentials: false
 
+      - name: Check out official ChestESP Minecraft 26.1 source
+        uses: actions/checkout@v4
+        with:
+          repository: Wurst-Imperium/ChestESP
+          ref: 8e38f249e1ca82055d1d45d986cb259431e33cda
+          path: chestesp
+          persist-credentials: false
+
       - name: Set up Java 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "25"
           cache: gradle
-          cache-dependency-path: upstream/gradle/wrapper/gradle-wrapper.properties
+          cache-dependency-path: |
+            upstream/gradle/wrapper/gradle-wrapper.properties
+            chestesp/gradle/wrapper/gradle-wrapper.properties
 
       - name: Apply ShadowQuests 26.1 patch
         run: python3 patches/shadowquests_26_1.py upstream
+
+      - name: Prepare ChestESP 26.1 and disable its telemetry
+        run: python3 patches/prepare_chestesp_26_1.py chestesp
 
       - name: Record source and toolchain
         working-directory: upstream
         run: |
           echo "Upstream commit: $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "Minecraft target: 26.1" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "Fabric API: 0.144.4+26.1" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Fabric API: 0.145.1+26.1" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "Fabric Loader: 0.18.5" | tee -a "$GITHUB_STEP_SUMMARY"
           java -version 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "ChestESP source: Wurst-Imperium/ChestESP@8e38f249e1ca82055d1d45d986cb259431e33cda" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Make Gradle wrapper executable
-        working-directory: upstream
-        run: chmod +x ./gradlew
+      - name: Make Gradle wrappers executable
+        run: |
+          chmod +x upstream/gradlew
+          chmod +x chestesp/gradlew
 
-      - name: Build Fabric mod
+      - name: Build ShadowQuests Fabric mod
         working-directory: upstream
         run: ./gradlew --no-daemon --stacktrace :fabric:build
 
-      - name: Verify produced JAR metadata
+      - name: Build ChestESP Fabric mod
+        working-directory: chestesp
+        run: ./gradlew --no-daemon --stacktrace build
+
+      - name: Verify and package ShadowQuests with nested ChestESP
         working-directory: upstream
         run: |
           python3 - <<'PY'
           import json
-          import sys
           import zipfile
           from pathlib import Path
 
@@ -75,23 +95,41 @@ jobs:
               if not p.name.endswith(("-sources.jar", "-javadoc.jar"))
           ]
           if len(jars) != 1:
-              raise SystemExit(f"Expected exactly one Fabric runtime JAR, found: {[p.name for p in jars]}")
-
-          jar = jars[0]
-          with zipfile.ZipFile(jar) as archive:
+              raise SystemExit(f"Expected exactly one ShadowQuests runtime JAR, found: {[p.name for p in jars]}")
+          with zipfile.ZipFile(jars[0]) as archive:
               metadata = json.loads(archive.read("fabric.mod.json"))
-
           assert metadata["name"] == "ShadowQuests", metadata.get("name")
           assert metadata["depends"]["minecraft"] == "~26.1", metadata["depends"]
           assert metadata["depends"]["java"] == ">=25", metadata["depends"]
-          print(f"Verified: {jar}")
-          print(f"Mod name: {metadata['name']}")
-          print(f"Minecraft: {metadata['depends']['minecraft']}")
-          print(f"Java: {metadata['depends']['java']}")
+
+          chest_jars = [
+              p for p in Path("../../chestesp/build/libs").glob("*.jar")
+              if not p.name.endswith(("-sources.jar", "-javadoc.jar"))
+          ]
+          if len(chest_jars) != 1:
+              raise SystemExit(f"Expected exactly one ChestESP runtime JAR, found: {[p.name for p in chest_jars]}")
+
           output = Path("build/ShadowQuests-fabric-26.1-26.1.2.4.jar")
           output.parent.mkdir(parents=True, exist_ok=True)
-          output.write_bytes(jar.read_bytes())
-          print(f"Release file: {output}")
+          output.write_bytes(jars[0].read_bytes())
+          print(f"ShadowQuests metadata verified: {metadata['name']} / {metadata['depends']['minecraft']} / Java {metadata['depends']['java']}")
+          print(f"ChestESP runtime JAR: {chest_jars[0]}")
+          PY
+          python3 ../patches/embed_chestesp.py build/ShadowQuests-fabric-26.1-26.1.2.4.jar ../../chestesp/build/libs/*.jar
+          python3 - <<'PY'
+          import json
+          import zipfile
+          from pathlib import Path
+
+          jar = Path("build/ShadowQuests-fabric-26.1-26.1.2.4.jar")
+          with zipfile.ZipFile(jar) as archive:
+              metadata = json.loads(archive.read("fabric.mod.json"))
+              assert {"file": "META-INF/jars/chestesp.jar"} in metadata.get("jars", [])
+              with zipfile.ZipFile(archive.open("META-INF/jars/chestesp.jar")) as nested:
+                  chest = json.loads(nested.read("fabric.mod.json"))
+                  assert chest["id"] == "chestesp"
+                  assert chest["depends"]["minecraft"] == "~26.1"
+          print(f"Verified final JAR: {jar} ({jar.stat().st_size} bytes)")
           PY
 
       - name: Upload ShadowQuests JAR
