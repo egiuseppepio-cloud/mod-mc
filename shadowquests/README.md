@@ -1,18 +1,31 @@
 # ShadowQuests — Minecraft Java 26.1 (Fabric)
 
-A Fabric 26.1 rebrand/derivative of [Re:Entity Outliner](https://github.com/SioGabx/ReEntityOutliner), based on upstream branch `26.1-multiloader`.
+ShadowQuests helps you spot nearby creatures and threats before they surprise you. Select the mobs you want to highlight: their glowing outlines remain visible through obstacles, making it easier to notice them while exploring caves, forests, and other dangerous areas.
 
-## What is changed
+## Features
 
+- Select the mob and entity types whose outlines you want to show.
+- See selected entities through obstacles to make threats easier to notice.
+- Keep player outlines in a separate password-gated hidden panel.
+- The player-outline switch works independently from the general mob-outline switch.
 - In-game mod name: **ShadowQuests**.
 - Exact Minecraft target: **26.1** (not 26.1.1).
-- Fabric API: `0.144.4+26.1`; Fabric Loader: `0.18.5`; Java: `25`.
-- Player entities are omitted from the regular entity selector.
-- A tiny unlabeled entry point in the top-left of the selector opens the hidden player screen.
-- First use requires creating a local password; later access requires the same password.
-- The password is stored as PBKDF2-HMAC-SHA256 with a random salt in `config/shadowquests.players.pwd`.
 
-The password gate is a local client-side UI gate, **not server-side authentication or anti-tamper security**. A person who can modify the client or its files can bypass it. Delete the password file to reset it.
+## Runtime requirements
+
+- Minecraft **26.1**
+- Fabric API: `0.144.4+26.1`
+- Fabric Loader: `0.18.5`
+- Java: **25**
+
+## Controls
+
+- Press `;` to open the entity selector.
+- Select the mobs/entities you want to highlight, then enable the general outline switch.
+- The hidden player panel is opened from the tiny unlabeled square in the top-left corner of the selector. On first use, create a password of at least 6 characters.
+- Player outlines have their own ON/OFF control and do not require the general outline switch.
+
+The password is stored as PBKDF2-HMAC-SHA256 with a random salt in `config/shadowquests.players.pwd`. This is a local client-side access gate, **not server-side authentication or anti-tamper security**. A person who can modify the client or its files can bypass it. Delete the password file to reset it.
 
 ## Build and download
 
@@ -22,4 +35,4 @@ Open **Actions → Build ShadowQuests for Minecraft 26.1 → latest successful r
 
 ## Attribution and license
 
-The upstream project is MIT-licensed. Copyright and license notices from the upstream project are retained in the built mod. Original project: [SioGabx/ReEntityOutliner](https://github.com/SioGabx/ReEntityOutliner), a continuation of adamviola's Entity Outliner.
+This is a Fabric 26.1 rebrand/derivative of [Re:Entity Outliner](https://github.com/SioGabx/ReEntityOutliner), based on upstream branch `26.1-multiloader`. The upstream project is MIT-licensed. Original copyright and license notices are retained in the built mod. Re:Entity Outliner is a continuation of adamviola's Entity Outliner.
