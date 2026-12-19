@@ -118,6 +118,9 @@ replace_once(
     "common/src/main/java/net/reentityoutliner/config/ConfigManager.java",
     "    public static Path ConfigPath = null;",
     """    public static boolean shouldOutlineEntityType(EntityType<?> entityType) {
+        if (!ShadowQuestsGate.isSuiteEnabled()) {
+            return false;
+        }
         EntityTypesProperties settings = getOrCreateEntityProperties(entityType);
         if (settings == null || !settings.outlined) {
             return false;
@@ -145,13 +148,13 @@ replace_once(
         this.onSearchFieldUpdate(this.searchField.getValue());""",
     """        this.setInitialFocus(this.searchField);
         this.onSearchFieldUpdate(this.searchField.getValue());
-        this.addRenderableWidget(ShadowQuestsGate.createEntry(this));""",
+        if (ShadowQuestsGate.isSuiteEnabled()) {\n            this.addRenderableWidget(ShadowQuestsGate.createEntry(this));\n        }""",
 )
 
 # Add the two new screens to the common source set.
 destination = ROOT / JAVA_TARGET
 destination.mkdir(parents=True, exist_ok=True)
-for source_name in ("ShadowQuestsGate.java", "ShadowQuestsPlayersScreen.java", "ChestEspBridge.java"):
+for source_name in ("ShadowQuestsGate.java", "ShadowQuestsPlayersScreen.java", "ChestEspBridge.java", "FreecamBridge.java"):
     source = RECIPE / "shadowquests" / source_name
     if not source.is_file():
         raise SystemExit(f"Missing source addition: {source}")
