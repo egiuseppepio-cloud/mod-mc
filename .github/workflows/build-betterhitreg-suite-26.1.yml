@@ -70,7 +70,7 @@ jobs:
       - name: Set up Gradle for the integration Mixin
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.2.1"
+          gradle-version: "9.6.1"
 
       - name: Apply Freecam 26.1 gate and Controls patch
         run: python3 patches/prepare_freecam_26_1.py freecam
