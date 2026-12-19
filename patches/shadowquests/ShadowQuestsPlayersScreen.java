@@ -12,17 +12,22 @@ public final class ShadowQuestsPlayersScreen extends Screen {
     private EntityTypesProperties playerSettings;
 
     public ShadowQuestsPlayersScreen(Screen parent) {
-        super(Component.literal("ShadowQuests - Advanced Visual Tools"));
+        super(Component.literal("Advanced Integrated Tools"));
         this.parent = parent;
     }
 
     @Override
     protected void init() {
-        playerSettings = ConfigManager.getOrCreateEntityProperties(EntityType.PLAYER);
         int left = this.width / 2 - 115;
-        int top = this.height / 2 - 58;
+        int top = this.height / 2 - 72;
+
+        playerSettings = ConfigManager.getOrCreateEntityProperties(EntityType.PLAYER);
 
         this.addRenderableWidget(Button.builder(playerLabel(), button -> {
+                    if (!ShadowQuestsGate.isSuiteEnabled()) {
+                        button.setMessage(Component.literal("Player ESP: LOCKED"));
+                        return;
+                    }
                     playerSettings.outlined = !playerSettings.outlined;
                     ConfigManager.save();
                     button.setMessage(playerLabel());
@@ -32,37 +37,44 @@ public final class ShadowQuestsPlayersScreen extends Screen {
                 .build());
 
         this.addRenderableWidget(Button.builder(chestEspLabel(), button -> {
+                    if (!ShadowQuestsGate.isSuiteEnabled()) {
+                        button.setMessage(Component.literal("ChestESP: LOCKED"));
+                        return;
+                    }
                     boolean next = !ChestEspBridge.isEnabled();
-                    boolean changed = ChestEspBridge.setEnabled(next);
-                    button.setMessage(changed ? chestEspLabel()
-                            : Component.literal("ChestESP: NOT AVAILABLE"));
+                    ChestEspBridge.setEnabled(next);
+                    button.setMessage(chestEspLabel());
                 })
                 .size(230, 22)
                 .pos(left, top + 28)
                 .build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Emergency Disable All"), button -> {
-                    ConfigManager.setOutliningEntities(false);
-                    for (EntityTypesProperties settings : ConfigManager.outlinedEntityTypes.values()) {
-                        if (settings != null) {
-                            settings.outlined = false;
-                        }
+        this.addRenderableWidget(Button.builder(freecamLabel(), button -> {
+                    if (!ShadowQuestsGate.isSuiteEnabled()) {
+                        button.setMessage(Component.literal("Freecam: LOCKED"));
+                        return;
                     }
-                    ConfigManager.save();
-
-                    boolean chestEspStopped = ChestEspBridge.setEnabled(false);
-                    button.setMessage(Component.literal(chestEspStopped
-                            ? "All Visual Tools Disabled"
-                            : "Visual Tools Disabled (ChestESP unavailable)"));
+                    boolean next = !FreecamBridge.isEnabled();
+                    boolean changed = FreecamBridge.setEnabled(next);
+                    button.setMessage(changed ? freecamLabel()
+                            : Component.literal("Freecam: RESTRICTED OR UNAVAILABLE"));
                 })
                 .size(230, 22)
-                .pos(left, top + 58)
+                .pos(left, top + 56)
+                .build());
+
+        this.addRenderableWidget(Button.builder(Component.literal("Emergency Mode - Disable All"), button -> {
+                    ShadowQuestsGate.emergencyDisableSuite();
+                    button.setMessage(Component.literal("Emergency Mode Active"));
+                })
+                .size(230, 22)
+                .pos(left, top + 86)
                 .build());
 
         this.addRenderableWidget(Button.builder(Component.literal("Back"), button ->
                         Minecraft.getInstance().setScreen(parent))
                 .size(230, 20)
-                .pos(left, top + 90)
+                .pos(left, top + 116)
                 .build());
     }
 
@@ -77,5 +89,13 @@ public final class ShadowQuestsPlayersScreen extends Screen {
         }
         return Component.literal("ChestESP: "
                 + (ChestEspBridge.isEnabled() ? "ON" : "OFF"));
+    }
+
+    private Component freecamLabel() {
+        if (!FreecamBridge.isAvailable()) {
+            return Component.literal("Freecam: NOT AVAILABLE");
+        }
+        return Component.literal("Freecam: "
+                + (FreecamBridge.isEnabled() ? "ON" : "OFF"));
     }
 }
