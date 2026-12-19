@@ -17,11 +17,11 @@ repositories {
 dependencies {
     minecraft "com.mojang:minecraft:26.1"
 
-    modImplementation "net.fabricmc:fabric-loader:0.18.5"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:0.145.1+26.1"
+    implementation "net.fabricmc:fabric-loader:0.18.5"
+    implementation "net.fabricmc.fabric-api:fabric-api:0.145.1+26.1"
 
     // Compile against the exact upstream BetterHitreg 1.0.7+26.1 release.
-    modCompileOnly files("libs/BetterHitreg.jar")
+    compileOnly files("libs/BetterHitreg.jar")
 }
 
 loom {
