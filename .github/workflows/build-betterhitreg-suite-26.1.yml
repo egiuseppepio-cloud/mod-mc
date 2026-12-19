@@ -169,6 +169,7 @@ jobs:
           print(f"Official BetterHitreg release: {better}")
           print(f"Integration Mixin JAR: {integration}")
           print(f"Official Freecam 26.1-line release JAR: {freecam}")
+          PY
           python3 patches/merge_betterhitreg_integration.py "$out" "$integration"
           python3 patches/embed_integrated_suite.py "$out" build/ShadowQuests-fabric-26.1.jar "$freecam"
 
@@ -188,9 +189,24 @@ jobs:
               assert parent["depends"]["java"] == ">=25", parent["depends"]
               assert "you.jass.betterhitreg.IntegratedSuiteMod" in parent["entrypoints"]["main"]
               mixin_cfg = json.loads(archive.read("betterhitreg.mixins.json"))
-              assert "IntegratedSuiteSettingsMixin" in mixin_cfg["mixins"]
-              assert "you/jass/betterhitreg/AddonGate.class" in archive.namelist()
-              assert "you/jass/betterhitreg/mixin/IntegratedSuiteSettingsMixin.class" in archive.namelist()
+              for name in (
+                  "IntegratedSuiteSettingsMixin",
+                  "FreecamGateMixin",
+                  "FreecamFabricMixin",
+                  "FreecamStateAccessor",
+                  "KeyMappingAccessor",
+              ):
+                  assert name in mixin_cfg["mixins"], name
+              for class_name in (
+                  "you/jass/betterhitreg/AddonGate.class",
+                  "you/jass/betterhitreg/FreecamIntegration.class",
+                  "you/jass/betterhitreg/mixin/IntegratedSuiteSettingsMixin.class",
+                  "you/jass/betterhitreg/mixin/FreecamGateMixin.class",
+                  "you/jass/betterhitreg/mixin/FreecamFabricMixin.class",
+                  "you/jass/betterhitreg/mixin/FreecamStateAccessor.class",
+                  "you/jass/betterhitreg/mixin/KeyMappingAccessor.class",
+              ):
+                  assert class_name in archive.namelist(), class_name
               assert {item["file"] for item in parent.get("jars", [])} == {
                   "META-INF/jars/shadowquests.jar",
                   "META-INF/jars/freecam.jar",
@@ -210,10 +226,7 @@ jobs:
                   assert freecam_meta["id"] == "freecam"
                   assert freecam_meta["name"] == "Freecam"
                   assert freecam_meta["license"] == ["MIT"] or freecam_meta["license"] == "MIT"
-                  assert freecam_meta["depends"]["minecraft"] == "~26.1", freecam_meta["depends"]
-                  assert freecam_meta["name"] == "Freecam"
-                  assert freecam_meta["license"] == ["MIT"] or freecam_meta["license"] == "MIT"
-                  assert freecam_meta["depends"]["minecraft"] == "~26.1", freecam_meta["depends"]
+                  assert freecam_meta["depends"]["minecraft"] == ">=26.1.0 <26.2.0-0", freecam_meta["depends"]
 
           print(f"Verified {jar} ({jar.stat().st_size} bytes)")
           print("Parent: BetterHitreg; nested modules: ShadowQuests (with ChestESP) and Freecam.")
