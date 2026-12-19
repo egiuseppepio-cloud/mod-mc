@@ -78,6 +78,12 @@ replace_once(
     '"key.category.re-entity-outliner.title": "ShadowQuests",',
 )
 
+# Keep the entire mod UI in English, even when Minecraft's locale is fr_fr.
+english_language = ROOT / "common/src/main/resources/assets/reentityoutliner/lang/en_us.json"
+french_language = ROOT / "common/src/main/resources/assets/reentityoutliner/lang/fr_fr.json"
+if french_language.is_file():
+    french_language.write_text(english_language.read_text(encoding="utf-8"), encoding="utf-8")
+
 # Hide EntityType.PLAYER from the normal entity list, including an empty search.
 replace_once(
     "common/src/main/java/net/reentityoutliner/util/EntitySearcher.java",
