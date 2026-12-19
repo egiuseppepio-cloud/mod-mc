@@ -21,6 +21,20 @@ def replace_once(relative_path: str, old: str, new: str) -> None:
 # Align its compile-time API and loader with the ShadowQuests runtime.
 replace_once("gradle.properties", "loader_version=0.18.4", "loader_version=0.18.5")
 
+# A clean install starts with ChestESP disabled. Existing user preferences remain unchanged.
+replace_once(
+    "src/main/java/net/wimods/chestesp/ChestEspConfig.java",
+    "public boolean enable = true;",
+    "public boolean enable = false;",
+)
+
+# Keep the config file in sync even when the runtime state was already false.
+replace_once(
+    "src/main/java/net/wimods/chestesp/ChestEspMod.java",
+    "if(this.enabled == enabled)",
+    "if(this.enabled == enabled && configHolder.get().enable == enabled)",
+)
+
 # Do not transmit usage telemetry from the bundled component.
 replace_once(
     "src/main/java/net/wimods/chestesp/util/PlausibleAnalytics.java",
