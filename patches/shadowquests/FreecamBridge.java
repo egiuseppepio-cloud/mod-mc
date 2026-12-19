@@ -46,9 +46,11 @@ public final class FreecamBridge {
 
     public static void emergencyDisable() {
         try {
-            modClass().getMethod("forceDisableForIntegratedSuite").invoke(null);
+            Class<?> integration = Class.forName("you.jass.betterhitreg.FreecamIntegration");
+            integration.getMethod("forceDisable").invoke(null);
+            integration.getMethod("setBindingsEnabled", boolean.class).invoke(null, false);
         } catch (ReflectiveOperationException | LinkageError ignored) {
-            // Freecam may not yet be initialized; its tick hook also enforces the gate.
+            // BetterHitreg's own client tick and Freecam Mixin also enforce the gate.
         }
     }
 }

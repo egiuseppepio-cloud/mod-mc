@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge the settings Mixin and two-switch gate into the official BetterHitreg JAR."""
+"""Merge the integrated-settings and Freecam-gate Mixins into BetterHitreg."""
 from pathlib import Path
 import json
 import os
@@ -29,8 +29,13 @@ with zipfile.ZipFile(patch_path, "r") as patch:
 patched_paths = {info.filename for info, _ in patch_entries}
 required = {
     "you/jass/betterhitreg/AddonGate.class",
+    "you/jass/betterhitreg/FreecamIntegration.class",
     "you/jass/betterhitreg/IntegratedSuiteMod.class",
     "you/jass/betterhitreg/mixin/IntegratedSuiteSettingsMixin.class",
+    "you/jass/betterhitreg/mixin/FreecamGateMixin.class",
+    "you/jass/betterhitreg/mixin/FreecamFabricMixin.class",
+    "you/jass/betterhitreg/mixin/FreecamStateAccessor.class",
+    "you/jass/betterhitreg/mixin/KeyMappingAccessor.class",
 }
 missing = required - patched_paths
 if missing:
@@ -45,7 +50,6 @@ if "you.jass.betterhitreg.IntegratedSuiteMod" not in main:
 
 manifest.setdefault("depends", {})["java"] = ">=25"
 
-# Add the Mixin to BetterHitreg's existing config. Preserve upstream mixins and plugin.
 mixin_name = "betterhitreg.mixins.json"
 mixin_bytes = None
 for info, data in parent_entries:
@@ -57,8 +61,16 @@ if mixin_bytes is None:
 
 mixin_config = json.loads(mixin_bytes)
 mixin_names = mixin_config.setdefault("mixins", [])
-if "IntegratedSuiteSettingsMixin" not in mixin_names:
-    mixin_names.append("IntegratedSuiteSettingsMixin")
+for name in (
+    "IntegratedSuiteSettingsMixin",
+    "FreecamGateMixin",
+    "FreecamFabricMixin",
+    "FreecamStateAccessor",
+    "KeyMappingAccessor",
+):
+    if name not in mixin_names:
+        mixin_names.append(name)
+
 if "betterhitreg-integrated.refmap.json" in patched_paths:
     mixin_config["refmap"] = "betterhitreg-integrated.refmap.json"
 mixin_bytes = (json.dumps(mixin_config, indent=2) + "\n").encode("utf-8")
@@ -78,7 +90,6 @@ try:
 
         for info, data in patch_entries:
             if info.filename in written:
-                # Integration classes are new; fail rather than silently overwrite upstream files.
                 raise SystemExit(f"Refusing to overwrite an existing BetterHitreg entry: {info.filename}")
             out.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
             written.add(info.filename)
@@ -87,7 +98,15 @@ try:
         updated = json.loads(check.read("fabric.mod.json"))
         assert updated["id"] == "betterhitreg"
         assert "you.jass.betterhitreg.IntegratedSuiteMod" in updated["entrypoints"]["main"]
-        assert "IntegratedSuiteSettingsMixin" in json.loads(check.read(mixin_name))["mixins"]
+        configured = json.loads(check.read(mixin_name))["mixins"]
+        for name in (
+            "IntegratedSuiteSettingsMixin",
+            "FreecamGateMixin",
+            "FreecamFabricMixin",
+            "FreecamStateAccessor",
+            "KeyMappingAccessor",
+        ):
+            assert name in configured, name
         for class_name in required:
             assert class_name in check.namelist(), class_name
 
@@ -96,4 +115,4 @@ finally:
     if os.path.exists(temp_path):
         os.unlink(temp_path)
 
-print(f"Merged integrated switches into {parent_path} ({parent_path.stat().st_size} bytes)")
+print(f"Merged integrated settings and Freecam gate into {parent_path} ({parent_path.stat().st_size} bytes)")

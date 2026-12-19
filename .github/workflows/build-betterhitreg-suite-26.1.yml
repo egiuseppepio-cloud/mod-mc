@@ -208,6 +208,9 @@ jobs:
               with zipfile.ZipFile(archive.open("META-INF/jars/freecam.jar")) as freecam:
                   freecam_meta = json.loads(freecam.read("fabric.mod.json"))
                   assert freecam_meta["id"] == "freecam"
+                  assert freecam_meta["name"] == "Freecam"
+                  assert freecam_meta["license"] == ["MIT"] or freecam_meta["license"] == "MIT"
+                  assert freecam_meta["depends"]["minecraft"] == "~26.1", freecam_meta["depends"]
 
           print(f"Verified {jar} ({jar.stat().st_size} bytes)")
           print("Parent: BetterHitreg; nested modules: ShadowQuests (with ChestESP) and Freecam.")

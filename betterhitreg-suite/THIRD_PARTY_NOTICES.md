@@ -23,8 +23,11 @@
 
 ## Freecam
 - Source: https://github.com/MinecraftFreecam/Freecam
-- Source revision: 0ae7c2156325afc8bd7b1c7a0241b767fdbd6b04
+- Source revision: 0ae7c2156325afc8bd7b1c7a0241b767fdbd6b04 (release v1.6.1)
+- Upstream binary: freecam-fabric-1.6.1+mc26.1.2.jar
+- Upstream release asset SHA-256: 637267195282a925be20e1e1bf2b6aaa479a0746d9acfca7488830a48cf04d86
 - License: MIT
+- The release metadata declares Minecraft compatibility for the 26.1 line; the build verifies the exact dependency constraint before embedding it.
 - Retains mod ID freecam and upstream attribution.
 
 Original license and attribution files are kept in the respective source JARs. The integrated package preserves these separate mod identities and does not attempt to conceal them from Fabric Loader.

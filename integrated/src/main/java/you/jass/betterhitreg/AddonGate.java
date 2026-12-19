@@ -30,7 +30,7 @@ public final class AddonGate {
 
     /** Called when either checkbox changes in BetterHitreg's Custom Settings UI. */
     public static synchronized void onSettingsChanged() {
-        applyCurrentState();
+        apply(isEnabled());
     }
 
     /** Called by the emergency action in the integrated advanced-tools panel. */
@@ -48,16 +48,12 @@ public final class AddonGate {
         }
     }
 
-    private static void applyCurrentState() {
-        apply(isEnabled());
-    }
-
     private static void apply(boolean enabled) {
         initialized = true;
         lastAppliedState = enabled;
 
         if (enabled) {
-            setFreecamBindingsEnabled(true);
+            FreecamIntegration.setBindingsEnabled(true);
             return;
         }
 
@@ -69,14 +65,9 @@ public final class AddonGate {
                 "emergencyDisableVisuals");
         invokeStaticBoolean("net.reentityoutliner.config.ChestEspBridge",
                 "setEnabled", false);
-        invokeStatic("net.xolt.freecam.Freecam",
-                "forceDisableForIntegratedSuite");
-        setFreecamBindingsEnabled(false);
-    }
 
-    private static void setFreecamBindingsEnabled(boolean enabled) {
-        invokeStaticBoolean("net.xolt.freecam.fabric.FreecamFabric",
-                "setIntegrationGateEnabled", enabled);
+        FreecamIntegration.forceDisable();
+        FreecamIntegration.setBindingsEnabled(false);
     }
 
     private static void invokeStatic(String className, String methodName) {

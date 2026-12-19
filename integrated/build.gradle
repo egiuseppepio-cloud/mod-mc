@@ -19,6 +19,10 @@ dependencies {
     minecraft "com.mojang:minecraft:26.1"
     implementation "net.fabricmc:fabric-loader:0.18.5"
     implementation "net.fabricmc.fabric-api:fabric-api:0.145.1+26.1"
+
+    // Compile the client integration Mixins against the official Freecam
+    // Fabric build for the Minecraft 26.1 release line.
+    compileOnly files("libs/Freecam.jar")
     compileOnly files("libs/BetterHitreg.jar")
 }
 

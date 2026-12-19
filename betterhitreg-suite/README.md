@@ -37,6 +37,6 @@ The password gate in the advanced panel is local client UI only. It is not serve
 
 ## Build
 
-The workflow **Build BetterHitreg Integrated Suite for Minecraft 26.1** starts with the official BetterHitreg 1.0.7+26.1 release and overlays the two-switch UI integration. It then builds the pinned Freecam and ShadowQuests sources, nests ChestESP inside ShadowQuests, packages both child mods under BetterHitreg, and verifies all mod identities and nested metadata before uploading the artifact called betterhitreg-suite-fabric-26.1.
+The workflow **Build BetterHitreg Integrated Suite for Minecraft 26.1** starts with the official BetterHitreg 1.0.7+26.1 release, overlays the two-switch UI and Freecam gate Mixins, downloads the checksum-pinned official Freecam 1.6.1 Fabric build for the 26.1 release line, then builds ShadowQuests and ChestESP. It nests ChestESP inside ShadowQuests and packages both child mods under BetterHitreg, verifying every mod ID and the Freecam Minecraft dependency range before uploading the artifact called betterhitreg-suite-fabric-26.1.
 
 See THIRD_PARTY_NOTICES.md for source revisions and licenses.
