@@ -11,16 +11,14 @@ base {
 
 repositories {
     maven { url = "https://maven.fabricmc.net/" }
+    maven { url = "https://maven-central.storage-download.googleapis.com/maven2/" }
     mavenCentral()
 }
 
 dependencies {
     minecraft "com.mojang:minecraft:26.1"
-
     implementation "net.fabricmc:fabric-loader:0.18.5"
     implementation "net.fabricmc.fabric-api:fabric-api:0.145.1+26.1"
-
-    // Compile against the exact upstream BetterHitreg 1.0.7+26.1 release.
     compileOnly files("libs/BetterHitreg.jar")
 }
 
