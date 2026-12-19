@@ -40,7 +40,7 @@ replace_once("gradle.properties", "credits=adamviola", "credits=SioGabx / adamvi
 replace_once(
     "gradle.properties",
     "description=Allows you to select entity types to outline, making them visible through all obstructions within render distance.",
-    "description=Entity outlines with password-gated hidden player controls.",
+    "description=Highlights selected mobs through obstacles so nearby threats are easier to spot.",
 )
 replace_once(
     "gradle.properties",
@@ -106,6 +106,33 @@ replace_once(
 )
 
 # Add an unlabeled 9x9 entry point. The player panel itself is password-gated.
+# Player outlining is intentionally independent from the global mob-outline switch.
+# This prevents the hidden player toggle showing ON while the master switch is OFF.
+replace_once(
+    "common/src/main/java/net/reentityoutliner/config/ConfigManager.java",
+    "    public static Path ConfigPath = null;",
+    """    public static boolean shouldOutlineEntityType(EntityType<?> entityType) {
+        EntityTypesProperties settings = getOrCreateEntityProperties(entityType);
+        if (settings == null || !settings.outlined) {
+            return false;
+        }
+        // Hidden player outlines have their own switch; other entities use the master switch.
+        return entityType == EntityType.PLAYER || outliningEntities;
+    }
+
+    public static Path ConfigPath = null;""",
+)
+replace_once(
+    "common/src/main/java/net/reentityoutliner/mixin/MixinEntity.java",
+    "if (isOutliningEntities()) {",
+    "if (ConfigManager.shouldOutlineEntityType(this.getType())) {",
+)
+replace_once(
+    "common/src/main/java/net/reentityoutliner/mixin/MixinMinecraft.java",
+    "if (isOutliningEntities()){",
+    "if (ConfigManager.shouldOutlineEntityType(entity.getType())){",
+)
+
 replace_once(
     "common/src/main/java/net/reentityoutliner/config/ConfigScreen.java",
     """        this.setInitialFocus(this.searchField);
