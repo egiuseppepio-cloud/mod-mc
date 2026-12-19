@@ -80,7 +80,7 @@ jobs:
 
       - name: Build ChestESP Fabric mod
         working-directory: chestesp
-        run: ./gradlew --no-daemon --stacktrace build
+        run: ./gradlew --no-daemon --stacktrace spotlessApply build
 
       - name: Verify and package ShadowQuests with nested ChestESP
         working-directory: upstream
