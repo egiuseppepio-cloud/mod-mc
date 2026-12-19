@@ -54,8 +54,12 @@ for expected_id, filename, path in modules:
         )
 
     child_mc = str(child_metadata.get("depends", {}).get("minecraft", ""))
-    if not child_mc.startswith(("~26.1", "26.1")):
-        raise SystemExit(f"{path.name}: expected Minecraft 26.1 dependency, got {child_mc!r}")
+    if expected_id == "freecam":
+        compatible = child_mc == ">=26.1.0 <26.2.0-0"
+    else:
+        compatible = child_mc.startswith(("~26.1", "26.1"))
+    if not compatible:
+        raise SystemExit(f"{path.name}: expected Minecraft 26.1 compatibility, got {child_mc!r}")
 
     child_metadata.setdefault("depends", {})["betterhitreg"] = "*"
 

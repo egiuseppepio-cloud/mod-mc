@@ -44,7 +44,7 @@ jobs:
           assert metadata["name"] == "Freecam", metadata
           assert metadata["license"] == ["MIT"] or metadata["license"] == "MIT", metadata
           minecraft = metadata.get("depends", {}).get("minecraft", "")
-          assert minecraft == "~26.1", f"Freecam must support the 26.1 release line, got {minecraft!r}"
+          assert minecraft == ">=26.1.0 <26.2.0-0", f"Freecam must support the 26.1 release line, got {minecraft!r}"
           print(f"Verified official Freecam {metadata['version']} with Minecraft constraint {minecraft}.")
           PY
 
