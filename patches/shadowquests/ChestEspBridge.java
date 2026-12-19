@@ -2,10 +2,7 @@ package net.reentityoutliner.config;
 
 import java.lang.reflect.Method;
 
-/**
- * Optional bridge to the separately identifiable ChestESP nested Fabric mod.
- * Reflection keeps the ShadowQuests core independent from ChestESP classes.
- */
+/** Bridge to the separately identifiable nested ChestESP mod. */
 public final class ChestEspBridge {
     private static final String MOD_CLASS = "net.wimods.chestesp.ChestEspMod";
 
@@ -32,26 +29,20 @@ public final class ChestEspBridge {
             if (instance == null) {
                 return false;
             }
-            return (boolean) instance.getClass().getMethod("isEnabled").invoke(instance);
+            return Boolean.TRUE.equals(instance.getClass().getMethod("isEnabled").invoke(instance));
         } catch (ReflectiveOperationException | LinkageError exception) {
             return false;
         }
     }
 
-    /**
-     * Changes the ChestESP state and persists it through ChestESP's own config.
-     * Returns false when the nested mod is not available or cannot be controlled.
-     */
     public static boolean setEnabled(boolean enabled) {
         try {
             Object instance = getInstance();
             if (instance == null) {
                 return false;
             }
-            instance.getClass()
-                    .getMethod("setEnabled", boolean.class)
-                    .invoke(instance, enabled);
-            return true;
+            instance.getClass().getMethod("setEnabled", boolean.class).invoke(instance, enabled);
+            return isEnabled() == enabled;
         } catch (ReflectiveOperationException | LinkageError exception) {
             return false;
         }
