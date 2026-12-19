@@ -28,7 +28,7 @@ def replace_once(relative_path: str, old: str, new: str) -> None:
 # Exact Minecraft 26.1 toolchain (not 26.1.1).
 replace_once("gradle.properties", "minecraft_version=26.1.1", "minecraft_version=26.1")
 replace_once("gradle.properties", "minecraft_version_range=[26, 26.2)", "minecraft_version_range=[26.1, 26.2)")
-replace_once("gradle.properties", "fabric_version=0.145.4+26.1.2", "fabric_version=0.144.4+26.1")
+replace_once("gradle.properties", "fabric_version=0.145.4+26.1.2", "fabric_version=0.145.1+26.1")
 replace_once("gradle.properties", "fabric_loader_version=0.18.4", "fabric_loader_version=0.18.5")
 replace_once("gradle.properties", "neo_form_version=26.1.2-1", "neo_form_version=26.1-1")
 
@@ -145,12 +145,12 @@ replace_once(
 # Add the two new screens to the common source set.
 destination = ROOT / JAVA_TARGET
 destination.mkdir(parents=True, exist_ok=True)
-for source_name in ("ShadowQuestsGate.java", "ShadowQuestsPlayersScreen.java"):
+for source_name in ("ShadowQuestsGate.java", "ShadowQuestsPlayersScreen.java", "ChestEspBridge.java"):
     source = RECIPE / "shadowquests" / source_name
     if not source.is_file():
         raise SystemExit(f"Missing source addition: {source}")
     shutil.copy2(source, destination / source_name)
 
 print("Prepared ShadowQuests for Minecraft 26.1 (Fabric)")
-print("Minecraft: 26.1 | Fabric API: 0.144.4+26.1 | Loader: 0.18.5 | Java: 25")
+print("Minecraft: 26.1 | Fabric API: 0.145.1+26.1 | Loader: 0.18.5 | Java: 25")
 print("Player entities are hidden from the normal selector and require the password gate.")
