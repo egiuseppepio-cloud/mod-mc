@@ -72,7 +72,7 @@ jobs:
 
           jars = [
               p for p in Path("fabric/build/libs").glob("*.jar")
-              if not p.name.endswith("-sources.jar")
+              if not p.name.endswith(("-sources.jar", "-javadoc.jar"))
           ]
           if len(jars) != 1:
               raise SystemExit(f"Expected exactly one Fabric runtime JAR, found: {[p.name for p in jars]}")
@@ -88,14 +88,16 @@ jobs:
           print(f"Mod name: {metadata['name']}")
           print(f"Minecraft: {metadata['depends']['minecraft']}")
           print(f"Java: {metadata['depends']['java']}")
-          with open("shadowquests-jar-path.txt", "w", encoding="utf-8") as file:
-              file.write(str(jar))
+          output = Path("build/ShadowQuests-fabric-26.1-26.1.2.4.jar")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_bytes(jar.read_bytes())
+          print(f"Release file: {output}")
           PY
 
       - name: Upload ShadowQuests JAR
         uses: actions/upload-artifact@v4
         with:
           name: shadowquests-fabric-26.1
-          path: upstream/fabric/build/libs/*.jar
+          path: upstream/build/ShadowQuests-fabric-26.1-26.1.2.4.jar
           if-no-files-found: error
           retention-days: 30
