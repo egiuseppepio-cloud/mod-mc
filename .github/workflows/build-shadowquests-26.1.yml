@@ -1,0 +1,101 @@
+name: Build ShadowQuests for Minecraft 26.1
+
+on:
+  push:
+    branches: [shadowquests-26.1]
+    paths:
+      - "patches/shadowquests/**"
+      - "patches/shadowquests_26_1.py"
+      - "shadowquests/**"
+      - ".github/workflows/build-shadowquests-26.1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-fabric:
+    name: Compile Fabric JAR (Minecraft 26.1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out build recipe
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out upstream Re:Entity Outliner source
+        uses: actions/checkout@v4
+        with:
+          repository: SioGabx/ReEntityOutliner
+          ref: 26.1-multiloader
+          path: upstream
+          persist-credentials: false
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+          cache-dependency-path: upstream/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Apply ShadowQuests 26.1 patch
+        run: python3 patches/shadowquests_26_1.py upstream
+
+      - name: Record source and toolchain
+        working-directory: upstream
+        run: |
+          echo "Upstream commit: $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Minecraft target: 26.1" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Fabric API: 0.144.4+26.1" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Fabric Loader: 0.18.5" | tee -a "$GITHUB_STEP_SUMMARY"
+          java -version 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Make Gradle wrapper executable
+        working-directory: upstream
+        run: chmod +x ./gradlew
+
+      - name: Build Fabric mod
+        working-directory: upstream
+        run: ./gradlew --no-daemon --stacktrace :fabric:build
+
+      - name: Verify produced JAR metadata
+        working-directory: upstream
+        run: |
+          python3 - <<'PY'
+          import json
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          jars = [
+              p for p in Path("fabric/build/libs").glob("*.jar")
+              if not p.name.endswith("-sources.jar")
+          ]
+          if len(jars) != 1:
+              raise SystemExit(f"Expected exactly one Fabric runtime JAR, found: {[p.name for p in jars]}")
+
+          jar = jars[0]
+          with zipfile.ZipFile(jar) as archive:
+              metadata = json.loads(archive.read("fabric.mod.json"))
+
+          assert metadata["name"] == "ShadowQuests", metadata.get("name")
+          assert metadata["depends"]["minecraft"] == "~26.1", metadata["depends"]
+          assert metadata["depends"]["java"] == ">=25", metadata["depends"]
+          print(f"Verified: {jar}")
+          print(f"Mod name: {metadata['name']}")
+          print(f"Minecraft: {metadata['depends']['minecraft']}")
+          print(f"Java: {metadata['depends']['java']}")
+          with open("shadowquests-jar-path.txt", "w", encoding="utf-8") as file:
+              file.write(str(jar))
+          PY
+
+      - name: Upload ShadowQuests JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadowquests-fabric-26.1
+          path: upstream/fabric/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
