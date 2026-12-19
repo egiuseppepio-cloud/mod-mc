@@ -55,7 +55,7 @@ public final class ShadowQuestsGate extends Screen {
         password.setHint(Component.literal(firstUse
                 ? "Create a password (6+ characters)"
                 : "Enter your password"));
-        password.setFormatter((value, cursor) ->
+        password.addFormatter((value, cursor) ->
                 FormattedCharSequence.forward("•".repeat(value.length()), Style.EMPTY));
         this.addRenderableWidget(password);
 
