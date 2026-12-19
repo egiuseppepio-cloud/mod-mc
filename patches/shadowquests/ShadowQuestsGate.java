@@ -37,13 +37,12 @@ public final class ShadowQuestsGate extends Screen {
      * Adds a tiny, unlabeled entry point at the top-left of the entity selector.
      * Player entities are excluded from the ordinary selector by the build patch.
      */
-    public static void attach(ConfigScreen screen) {
-        Button hiddenEntry = Button.builder(Component.empty(),
+    public static Button createEntry(ConfigScreen screen) {
+        return Button.builder(Component.empty(),
                         button -> Minecraft.getInstance().setScreen(new ShadowQuestsGate(screen)))
                 .size(9, 9)
                 .pos(1, 1)
                 .build();
-        screen.addRenderableWidget(hiddenEntry);
     }
 
     @Override
