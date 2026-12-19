@@ -103,7 +103,7 @@ jobs:
           assert metadata["depends"]["java"] == ">=25", metadata["depends"]
 
           chest_jars = [
-              p for p in Path("../../chestesp/build/libs").glob("*.jar")
+              p for p in Path("../chestesp/build/libs").glob("*.jar")
               if not p.name.endswith(("-sources.jar", "-javadoc.jar"))
           ]
           if len(chest_jars) != 1:
@@ -115,7 +115,7 @@ jobs:
           print(f"ShadowQuests metadata verified: {metadata['name']} / {metadata['depends']['minecraft']} / Java {metadata['depends']['java']}")
           print(f"ChestESP runtime JAR: {chest_jars[0]}")
           PY
-          python3 ../patches/embed_chestesp.py build/ShadowQuests-fabric-26.1-26.1.2.4.jar ../../chestesp/build/libs/*.jar
+          python3 ../patches/embed_chestesp.py build/ShadowQuests-fabric-26.1-26.1.2.4.jar ../chestesp/build/libs/*.jar
           python3 - <<'PY'
           import json
           import zipfile
