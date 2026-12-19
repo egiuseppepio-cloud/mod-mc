@@ -112,7 +112,7 @@ replace_once(
         this.onSearchFieldUpdate(this.searchField.getValue());""",
     """        this.setInitialFocus(this.searchField);
         this.onSearchFieldUpdate(this.searchField.getValue());
-        ShadowQuestsGate.attach(this);""",
+        this.addRenderableWidget(ShadowQuestsGate.createEntry(this));""",
 )
 
 # Add the two new screens to the common source set.
