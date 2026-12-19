@@ -93,7 +93,7 @@ jobs:
 
       - name: Build Freecam for Minecraft 26.1
         working-directory: freecam
-        run: ./gradlew --no-daemon --stacktrace :26.1:fabric:buildAndCollect
+        run: ./gradlew --no-daemon --stacktrace :fabric:26.1:buildAndCollect
 
       - name: Build ShadowQuests
         working-directory: upstream
@@ -162,7 +162,7 @@ jobs:
 
           better = Path("betterhitreg/BetterHitreg-1.0.7+26.1.jar")
           integration = Path("integrated/build/libs/betterhitreg-integrated-1.0.0.jar")
-          freecam = find_mod("freecam", "freecam")
+          freecam = find_mod("freecam/build/libs", "freecam")
           out = Path("build/BetterHitreg-suite-fabric-26.1.jar")
           out.parent.mkdir(parents=True, exist_ok=True)
           out.write_bytes(better.read_bytes())
