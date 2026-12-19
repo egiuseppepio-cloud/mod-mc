@@ -5,6 +5,7 @@ on:
     branches: [betterhitreg-suite-26.1]
     paths:
       - "patches/**"
+      - "integrated/**"
       - "betterhitreg-suite/**"
       - ".github/workflows/build-betterhitreg-suite-26.1.yml"
   workflow_dispatch:
@@ -17,20 +18,18 @@ jobs:
     name: Compile integrated Fabric JAR (Minecraft 26.1)
     runs-on: ubuntu-latest
     timeout-minutes: 120
-
     steps:
       - name: Check out build recipe
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Check out BetterHitreg source
-        uses: actions/checkout@v4
-        with:
-          repository: jasspir/BetterHitreg
-          ref: b7c0e8fe8b6f72c044ed8299bfc0a5a32f173a71
-          path: betterhitreg
-          persist-credentials: false
+      - name: Download official BetterHitreg 1.0.7+26.1 release
+        run: |
+          mkdir -p betterhitreg integrated/libs
+          curl --fail --location --retry 3 "https://github.com/jasspir/BetterHitreg/releases/download/v1.0.7/BetterHitreg-1.0.7%2B26.1.jar" --output "betterhitreg/BetterHitreg-1.0.7+26.1.jar"
+          echo "f0988826ab5cb7116cf0b905fdceea02bba0e50170f1c0063184af326b2cba2b  betterhitreg/BetterHitreg-1.0.7+26.1.jar" | sha256sum --check
+          cp "betterhitreg/BetterHitreg-1.0.7+26.1.jar" integrated/libs/BetterHitreg.jar
 
       - name: Check out Freecam source
         uses: actions/checkout@v4
@@ -63,13 +62,15 @@ jobs:
           java-version: "25"
           cache: gradle
           cache-dependency-path: |
-            betterhitreg/gradle/wrapper/gradle-wrapper.properties
+            integrated/build.gradle
             freecam/gradle/wrapper/gradle-wrapper.properties
             upstream/gradle/wrapper/gradle-wrapper.properties
             chestesp/gradle/wrapper/gradle-wrapper.properties
 
-      - name: Apply BetterHitreg 26.1 integration patch
-        run: python3 patches/prepare_betterhitreg_26_1.py betterhitreg
+      - name: Set up Gradle for the integration Mixin
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.2.1"
 
       - name: Apply Freecam 26.1 gate and Controls patch
         run: python3 patches/prepare_freecam_26_1.py freecam
@@ -82,14 +83,13 @@ jobs:
 
       - name: Make Gradle wrappers executable
         run: |
-          chmod +x betterhitreg/gradlew
           chmod +x freecam/gradlew
           chmod +x upstream/gradlew
           chmod +x chestesp/gradlew
 
-      - name: Build BetterHitreg
-        working-directory: betterhitreg
-        run: ./gradlew --no-daemon --stacktrace build
+      - name: Build BetterHitreg integration Mixin
+        working-directory: integrated
+        run: gradle --no-daemon --stacktrace build
 
       - name: Build Freecam for Minecraft 26.1
         working-directory: freecam
@@ -160,16 +160,17 @@ jobs:
                   raise SystemExit(f"Expected one {mod_id} JAR under {root}; found: {matches}")
               return matches[0]
 
-          better = find_mod("betterhitreg/build", "betterhitreg")
+          better = Path("betterhitreg/BetterHitreg-1.0.7+26.1.jar")
+          integration = Path("integrated/build/libs/betterhitreg-integrated-1.0.0.jar")
           freecam = find_mod("freecam", "freecam")
           out = Path("build/BetterHitreg-suite-fabric-26.1.jar")
           out.parent.mkdir(parents=True, exist_ok=True)
           out.write_bytes(better.read_bytes())
-          print(f"BetterHitreg source JAR: {better}")
+          print(f"Official BetterHitreg release: {better}")
+          print(f"Integration Mixin JAR: {integration}")
           print(f"Freecam source JAR: {freecam}")
-          print(f"BetterHitreg staging JAR: {out}")
-          PY
-          python3 patches/embed_integrated_suite.py build/BetterHitreg-suite-fabric-26.1.jar build/ShadowQuests-fabric-26.1.jar "$(find freecam -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | while read f; do unzip -p "$f" fabric.mod.json 2>/dev/null | grep -q '"id"[[:space:]]*:[[:space:]]*"freecam"' && echo "$f" && break; done)"
+          python3 patches/merge_betterhitreg_integration.py "$out" "$integration"
+          python3 patches/embed_integrated_suite.py "$out" build/ShadowQuests-fabric-26.1.jar "$freecam"
 
       - name: Verify final BetterHitreg suite JAR
         run: |
@@ -185,6 +186,11 @@ jobs:
               assert parent["id"] == "betterhitreg", parent.get("id")
               assert parent["depends"]["minecraft"] == "26.1", parent["depends"]
               assert parent["depends"]["java"] == ">=25", parent["depends"]
+              assert "you.jass.betterhitreg.IntegratedSuiteMod" in parent["entrypoints"]["main"]
+              mixin_cfg = json.loads(archive.read("betterhitreg.mixins.json"))
+              assert "IntegratedSuiteSettingsMixin" in mixin_cfg["mixins"]
+              assert "you/jass/betterhitreg/AddonGate.class" in archive.namelist()
+              assert "you/jass/betterhitreg/mixin/IntegratedSuiteSettingsMixin.class" in archive.namelist()
               assert {item["file"] for item in parent.get("jars", [])} == {
                   "META-INF/jars/shadowquests.jar",
                   "META-INF/jars/freecam.jar",

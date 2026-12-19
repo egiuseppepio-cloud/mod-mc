@@ -9,7 +9,7 @@ Open BetterHitreg's **Custom Settings** screen. The **Integrated Add-ons** secti
 1. **Enable Integrated Add-ons**
 2. **Confirm Server Permission**
 
-Both switches must be enabled to activate the integrated suite. When either switch is off, the 9×9 entry square is not added to the ShadowQuests entity selector, Freecam is forced off, ChestESP is disabled, Player ESP outlines are cleared, and Freecam key mappings are removed from Minecraft's Controls screen.
+Both switches must be enabled to activate the integrated suite. When either switch is off, the 9x9 entry square is not added to the ShadowQuests entity selector, Freecam is forced off, ChestESP is disabled, Player ESP outlines are cleared, and Freecam key mappings are removed from Minecraft's Controls screen.
 
 The switches are independent. Enabling only one does not partially activate the suite. **Emergency Mode - Disable All** in the advanced panel turns both switches off and applies the same shutdown.
 
@@ -37,6 +37,6 @@ The password gate in the advanced panel is local client UI only. It is not serve
 
 ## Build
 
-The workflow **Build BetterHitreg Integrated Suite for Minecraft 26.1** compiles the pinned upstream Fabric sources with Java 25, nests ShadowQuests (which itself nests ChestESP) and Freecam into the BetterHitreg JAR, and verifies all parent and child mod metadata before uploading the artifact `betterhitreg-suite-fabric-26.1`.
+The workflow **Build BetterHitreg Integrated Suite for Minecraft 26.1** starts with the official BetterHitreg 1.0.7+26.1 release and overlays the two-switch UI integration. It then builds the pinned Freecam and ShadowQuests sources, nests ChestESP inside ShadowQuests, packages both child mods under BetterHitreg, and verifies all mod identities and nested metadata before uploading the artifact called betterhitreg-suite-fabric-26.1.
 
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for source revisions and licenses.
+See THIRD_PARTY_NOTICES.md for source revisions and licenses.
