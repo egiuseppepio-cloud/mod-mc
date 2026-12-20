@@ -324,11 +324,15 @@ def process_archive(payload: bytes, origin: str, fallback_id: str | None = None)
             )
 
         aw_path = metadata.get("accessWidener")
+        child_icon = metadata.get("icon")
         for info in archive.infolist():
             name = info.filename
             if info.is_dir():
                 continue
             if name == "fabric.mod.json" or name in nested_paths:
+                continue
+            # The resulting JAR has one BetterHitreg identity and icon; child mod icons are unused.
+            if child_icon and name == child_icon:
                 continue
             if name == aw_path:
                 continue
