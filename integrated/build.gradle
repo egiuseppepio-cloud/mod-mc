@@ -28,6 +28,7 @@ dependencies {
 
 loom {
     mixin {
+        useLegacyMixinAp = true
         defaultRefmapName = "betterhitreg-integrated.refmap.json"
     }
 }
