@@ -249,6 +249,9 @@ jobs:
 
               assert "mixinextras.init.mixins.json" not in names
               assert not any(n.startswith("com/llamalad7/mixinextras/") for n in names)
+              for asset_root in ("assets/visuals/", "assets/storageoverlay/", "assets/camera/"):
+                  assert any(n.startswith(asset_root) for n in names), asset_root
+              assert not any(n.startswith(("assets/a/", "assets/b/", "assets/c/")) for n in names)
               class_tweaker = archive.read("unobfuscated.classtweaker").decode("utf-8")
               assert "accessible field net/minecraft/client/KeyMapping key" in class_tweaker
               assert "mutable field net/minecraft/client/gui/components/Button onPress" in class_tweaker

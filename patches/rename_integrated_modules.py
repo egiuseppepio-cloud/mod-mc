@@ -150,7 +150,7 @@ def resource_name(name):
         return "META-INF/services/"+map_dotted(name[len("META-INF/services/"):])
     for old,new,_asset,_mixins in MODULES.values():
         leaf=old.rsplit("/",1)[-1]
-        name=name.replace("assets/"+leaf+"/","assets/"+new.rsplit("/",1)[-1]+"/")
+        name=name.replace("assets/"+leaf+"/","assets/"+asset+"/")
     if name.startswith("META-INF/licenses/"):
         for old,vendor in (("reentityoutliner","vendor-a"),("chestesp","vendor-b"),("freecam","vendor-c")):
             if old in name.lower():
