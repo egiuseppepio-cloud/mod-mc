@@ -32,6 +32,7 @@ required = {
     "you/jass/betterhitreg/FreecamIntegration.class",
     "you/jass/betterhitreg/IntegratedSuiteMod.class",
     "you/jass/betterhitreg/mixin/IntegratedSuiteSettingsMixin.class",
+    "you/jass/betterhitreg/mixin/ScreenAccessor.class",
     "you/jass/betterhitreg/mixin/FreecamGateMixin.class",
     "you/jass/betterhitreg/mixin/FreecamFabricMixin.class",
     "you/jass/betterhitreg/mixin/FreecamStateAccessor.class",
@@ -63,6 +64,7 @@ mixin_config = json.loads(mixin_bytes)
 mixin_names = mixin_config.setdefault("mixins", [])
 for name in (
     "IntegratedSuiteSettingsMixin",
+    "ScreenAccessor",
     "FreecamGateMixin",
     "FreecamFabricMixin",
     "FreecamStateAccessor",
@@ -101,6 +103,7 @@ try:
         configured = json.loads(check.read(mixin_name))["mixins"]
         for name in (
             "IntegratedSuiteSettingsMixin",
+            "ScreenAccessor",
             "FreecamGateMixin",
             "FreecamFabricMixin",
             "FreecamStateAccessor",
