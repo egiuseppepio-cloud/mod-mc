@@ -1,73 +1,60 @@
 package you.jass.betterhitreg;
 
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import you.jass.betterhitreg.settings.Settings;
 
 /**
- * Two-switch gate for the integrated client modules.
- *
- * BetterHitreg remains loaded and visible in the Mods list. These switches
- * control only the nested optional tools.
+ * The two BetterHitreg checkboxes unlock the hidden-menu entry point only.
+ * Feature switches inside that menu independently control integrated tools.
  */
 public final class AddonGate {
     public static final String ENABLE_KEY = "integratedTools";
     public static final String SERVER_PERMISSION_KEY = "confirmServerPermission";
-
-    private static boolean initialized;
-    private static boolean lastAppliedState;
+    public static final String FREECAM_FEATURE_KEY = "integratedFreecam";
 
     private AddonGate() {
     }
 
-    public static boolean isEnabled() {
+    /** Both access checkboxes must be enabled before the hidden square is visible. */
+    public static boolean isAccessUnlocked() {
         return Settings.getBoolean(ENABLE_KEY)
                 && Settings.getBoolean(SERVER_PERMISSION_KEY);
     }
 
+    /** Backwards-compatible method used by the hidden password screen. */
+    public static boolean isEnabled() {
+        return isAccessUnlocked();
+    }
+
+    /** Independent feature switch inside the hidden menu. */
+    public static boolean isFeatureFreecamEnabled() {
+        return Settings.getBoolean(FREECAM_FEATURE_KEY);
+    }
+
+    public static void setFeatureFreecamEnabled(boolean enabled) {
+        Settings.setBoolean(FREECAM_FEATURE_KEY, enabled);
+        FreecamIntegration.setBindingsEnabled(enabled);
+    }
+
+    /** No runtime feature gates are tied to the two menu-access checkboxes. */
     public static void initialize() {
-        ClientTickEvents.END_CLIENT_TICK.register(client -> enforce());
+        FreecamIntegration.setBindingsEnabled(isFeatureFreecamEnabled());
     }
 
-    /** Called when either checkbox changes in BetterHitreg's Custom Settings UI. */
-    public static synchronized void onSettingsChanged() {
-        apply(isEnabled());
+    public static void onSettingsChanged() {
+        // Only the visibility of the hidden square changes.
     }
 
-    /** Called by the emergency action in the integrated advanced-tools panel. */
+    /** Emergency mode disables all integrated features and relocks the hidden menu. */
     public static synchronized void emergencyDisable() {
         Settings.setBoolean(ENABLE_KEY, false);
         Settings.setBoolean(SERVER_PERMISSION_KEY, false);
-        apply(false);
-    }
+        setFeatureFreecamEnabled(false);
 
-    /** Also enforces the gate for edits made directly in BetterHitreg's config. */
-    public static synchronized void enforce() {
-        boolean enabled = isEnabled();
-        if (!initialized || enabled != lastAppliedState) {
-            apply(enabled);
-        }
-    }
-
-    private static void apply(boolean enabled) {
-        initialized = true;
-        lastAppliedState = enabled;
-
-        if (enabled) {
-            FreecamIntegration.setBindingsEnabled(true);
-            return;
-        }
-
-        emergencyDisableChildren();
-    }
-
-    private static void emergencyDisableChildren() {
         invokeStatic("net.reentityoutliner.config.ShadowQuestsGate",
                 "emergencyDisableVisuals");
         invokeStaticBoolean("net.reentityoutliner.config.ChestEspBridge",
                 "setEnabled", false);
-
         FreecamIntegration.forceDisable();
-        FreecamIntegration.setBindingsEnabled(false);
     }
 
     private static void invokeStatic(String className, String methodName) {
@@ -75,7 +62,7 @@ public final class AddonGate {
             Class<?> type = Class.forName(className);
             type.getMethod(methodName).invoke(null);
         } catch (ReflectiveOperationException | LinkageError ignored) {
-            // Nested modules may still be initializing; enforcement retries on the client tick.
+            // A feature may not have initialized yet.
         }
     }
 
@@ -84,7 +71,7 @@ public final class AddonGate {
             Class<?> type = Class.forName(className);
             type.getMethod(methodName, boolean.class).invoke(null, value);
         } catch (ReflectiveOperationException | LinkageError ignored) {
-            // Nested modules may still be initializing; enforcement retries on the client tick.
+            // A feature may not have initialized yet.
         }
     }
 }

@@ -8,48 +8,28 @@ import you.jass.betterhitreg.mixin.KeyMappingAccessor;
 
 import java.util.Map;
 
-/**
- * Keeps Freecam's controls out of Minecraft's Controls screen while the
- * BetterHitreg two-switch gate is closed. The upstream Freecam JAR is not
- * modified; this class coordinates its public key binding API.
- */
+/** Integrates Freecam's controls with the feature toggle in BetterHitreg's hidden menu. */
 public final class FreecamIntegration {
-    private static boolean freecamInitialized;
-    private static boolean requestedEnabled;
+    private static boolean initialized;
     private static Boolean appliedEnabled;
 
     private FreecamIntegration() {
     }
 
-    /** Called by a Mixin at the end of FreecamFabric.onInitializeClient(). */
+    /** Called at the end of FreecamFabric's original client initialization. */
     public static synchronized void onFreecamInitialized() {
-        freecamInitialized = true;
-        requestedEnabled = AddonGate.isEnabled();
-
-        // Freecam's original entrypoint registered the key mappings immediately
-        // before this TAIL injection. Keep them if the gate is open; otherwise
-        // remove them now. Future re-enables register the same memoized objects.
-        if (requestedEnabled) {
-            KeyMapping.resetMapping();
-            appliedEnabled = true;
-        } else {
-            applyBindings(false);
-        }
+        initialized = true;
+        applyBindings(AddonGate.isFeatureFreecamEnabled());
     }
 
-    /** Called by AddonGate whenever either consent switch changes. */
+    /** Enables or removes Freecam's key mappings when the hidden-menu feature switch changes. */
     public static synchronized void setBindingsEnabled(boolean enabled) {
-        requestedEnabled = enabled;
-        if (freecamInitialized) {
-            applyBindings(enabled && AddonGate.isEnabled());
+        if (initialized) {
+            applyBindings(enabled);
         }
     }
 
-    /**
-     * Restore the original camera/player state through Freecam's own private
-     * shutdown callbacks. This also works when a server restriction would
-     * otherwise reject Freecam.toggle().
-     */
+    /** Restores the actual player camera/input state without using the user-facing toggle. */
     public static synchronized void forceDisable() {
         if (FreecamStateAccessor.betterhitreg$isTripodEnabled()) {
             FreecamStateAccessor.betterhitreg$onDisableTripod();
@@ -68,10 +48,9 @@ public final class FreecamIntegration {
         }
 
         if (enabled) {
-            // ModBindings returns the same memoized mapping instances that the
-            // upstream Freecam entrypoint initially registered.
             ModBindings.forEach(KeyMappingHelper::registerKeyMapping);
         } else {
+            forceDisable();
             Map<String, KeyMapping> mappings = KeyMappingAccessor.betterhitreg$getAll();
             mappings.keySet().removeIf(id -> id.startsWith("key.freecam."));
         }

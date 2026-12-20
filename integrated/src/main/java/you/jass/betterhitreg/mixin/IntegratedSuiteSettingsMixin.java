@@ -1,10 +1,13 @@
 package you.jass.betterhitreg.mixin;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,15 +20,18 @@ import you.jass.betterhitreg.ui.UICheckbox;
 import you.jass.betterhitreg.ui.UIElement;
 import you.jass.betterhitreg.ui.UILabel;
 import you.jass.betterhitreg.ui.UITheme;
-import you.jass.betterhitreg.ui.UIScreen;
 
 import java.awt.Color;
+import java.lang.reflect.Constructor;
 import java.util.List;
 
-/** Adds the two independent consent switches to BetterHitreg's existing UI. */
-@Mixin(UIScreen.class)
+/** Adds two access switches and their hidden 9x9 entry point to BetterHitreg Custom Settings. */
+@Mixin(targets = "you.jass.betterhitreg.ui.UIScreen")
 public abstract class IntegratedSuiteSettingsMixin {
     @Shadow @Final private List<UIElement> widgets;
+
+    @Unique
+    private Button betterhitreg$hiddenMenuButton;
 
     @ModifyConstant(method = "init", constant = @Constant(intValue = 260))
     private int betterhitreg$expandSettingsPanel(int original) {
@@ -73,6 +79,7 @@ public abstract class IntegratedSuiteSettingsMixin {
                 checked -> {
                     Settings.setBoolean(AddonGate.ENABLE_KEY, checked);
                     AddonGate.onSettingsChanged();
+                    betterhitreg$refreshHiddenMenuButton();
                 }
         ));
 
@@ -89,7 +96,38 @@ public abstract class IntegratedSuiteSettingsMixin {
                 checked -> {
                     Settings.setBoolean(AddonGate.SERVER_PERMISSION_KEY, checked);
                     AddonGate.onSettingsChanged();
+                    betterhitreg$refreshHiddenMenuButton();
                 }
         ));
+
+        betterhitreg$hiddenMenuButton = Button.builder(Component.empty(),
+                        button -> betterhitreg$openHiddenMenu(screen))
+                .size(9, 9)
+                .pos(centerX + 165, centerY + 158)
+                .build();
+        betterhitreg$refreshHiddenMenuButton();
+        screen.addRenderableWidget(betterhitreg$hiddenMenuButton);
+    }
+
+    @Unique
+    private void betterhitreg$refreshHiddenMenuButton() {
+        if (betterhitreg$hiddenMenuButton != null) {
+            betterhitreg$hiddenMenuButton.visible = AddonGate.isAccessUnlocked();
+            betterhitreg$hiddenMenuButton.active = AddonGate.isAccessUnlocked();
+        }
+    }
+
+    @Unique
+    private void betterhitreg$openHiddenMenu(Screen parent) {
+        if (!AddonGate.isAccessUnlocked()) {
+            return;
+        }
+        try {
+            Class<?> gate = Class.forName("net.reentityoutliner.config.ShadowQuestsGate");
+            Constructor<?> constructor = gate.getConstructor(Screen.class);
+            Minecraft.getInstance().setScreen((Screen) constructor.newInstance(parent));
+        } catch (ReflectiveOperationException | LinkageError exception) {
+            System.err.println("[BetterHitreg] Could not open integrated hidden menu: " + exception);
+        }
     }
 }

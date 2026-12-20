@@ -1,12 +1,12 @@
 package net.reentityoutliner.config;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.EntityType;
 
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
@@ -26,38 +26,23 @@ public final class ShadowQuestsGate extends Screen {
 
     private final Screen parent;
     private EditBox password;
-    private Button submit;
+    private net.minecraft.client.gui.components.Button submit;
 
     public ShadowQuestsGate(Screen parent) {
-        super(Component.literal("Advanced Integrated Tools - Password"));
+        super(Component.literal("Hidden Integrated Menu - Password"));
         this.parent = parent;
     }
 
     public static boolean isSuiteEnabled() {
         try {
             Class<?> gate = Class.forName("you.jass.betterhitreg.AddonGate");
-            return Boolean.TRUE.equals(gate.getMethod("isEnabled").invoke(null));
+            return Boolean.TRUE.equals(gate.getMethod("isAccessUnlocked").invoke(null));
         } catch (ReflectiveOperationException | LinkageError exception) {
             return false;
         }
     }
 
-    /**
-     * Adds the unlabeled 9x9 entry point only when both BetterHitreg consent
-     * switches are ON. BetterHitreg itself stays visible in the Mods menu.
-     */
-    public static Button createEntry(ConfigScreen screen) {
-        return Button.builder(Component.empty(), button -> {
-                    if (isSuiteEnabled()) {
-                        Minecraft.getInstance().setScreen(new ShadowQuestsGate(screen));
-                    }
-                })
-                .size(9, 9)
-                .pos(1, 1)
-                .build();
-    }
-
-    /** Called by BetterHitreg when its two-switch gate enters emergency mode. */
+    /** Disables all entity outlines, including the independent player outline. */
     public static void emergencyDisableVisuals() {
         ConfigManager.setOutliningEntities(false);
         for (net.reentityoutliner.util.EntityTypesProperties settings
@@ -66,10 +51,15 @@ public final class ShadowQuestsGate extends Screen {
                 settings.outlined = false;
             }
         }
+        net.reentityoutliner.util.EntityTypesProperties player =
+                ConfigManager.getOrCreateEntityProperties(EntityType.PLAYER);
+        if (player != null) {
+            player.outlined = false;
+        }
         ConfigManager.save();
     }
 
-    /** Called by the emergency button in the advanced panel. */
+    /** Called by Emergency Mode in BetterHitreg's hidden feature menu. */
     public static void emergencyDisableSuite() {
         try {
             Class<?> gate = Class.forName("you.jass.betterhitreg.AddonGate");
@@ -95,7 +85,7 @@ public final class ShadowQuestsGate extends Screen {
                 FormattedCharSequence.forward("•".repeat(value.length()), Style.EMPTY));
         this.addRenderableWidget(password);
 
-        submit = Button.builder(
+        submit = net.minecraft.client.gui.components.Button.builder(
                         Component.literal(firstUse ? "Create password & unlock" : "Unlock"),
                         button -> unlock())
                 .size(200, 20)
@@ -103,7 +93,7 @@ public final class ShadowQuestsGate extends Screen {
                 .build();
         this.addRenderableWidget(submit);
 
-        this.addRenderableWidget(Button.builder(Component.literal("Back"),
+        this.addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Back"),
                         button -> Minecraft.getInstance().setScreen(parent))
                 .size(200, 20)
                 .pos(this.width / 2 - 100, this.height / 2 + 22)
@@ -114,7 +104,7 @@ public final class ShadowQuestsGate extends Screen {
 
     private void unlock() {
         if (!isSuiteEnabled()) {
-            submit.setMessage(Component.literal("Enable both BetterHitreg switches first"));
+            submit.setMessage(Component.literal("Enable both BetterHitreg access switches first"));
             return;
         }
 

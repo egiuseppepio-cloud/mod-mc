@@ -103,10 +103,11 @@ jobs:
         working-directory: chestesp
         run: ./gradlew --no-daemon --stacktrace spotlessApply build
 
-      - name: Assemble ShadowQuests with nested ChestESP
+      - name: Stage feature JARs for flattening
         run: |
           python3 - <<'PY'
           import json
+          import shutil
           import zipfile
           from pathlib import Path
 
@@ -128,58 +129,44 @@ jobs:
 
           shadow = find_mod("upstream/fabric/build", "reentityoutliner")
           chest = find_mod("chestesp/build", "chestesp")
-          out = Path("build/ShadowQuests-fabric-26.1.jar")
-          out.parent.mkdir(parents=True, exist_ok=True)
-          out.write_bytes(shadow.read_bytes())
-          print(f"ShadowQuests source JAR: {shadow}")
-          print(f"ChestESP source JAR: {chest}")
-          print(f"ShadowQuests staging JAR: {out}")
+          out = Path("build")
+          out.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile(shadow, out / "ShadowQuests-fabric-26.1.jar")
+          shutil.copyfile(chest, out / "ChestESP-fabric-26.1.jar")
+          print(f"Staged ShadowQuests source JAR: {shadow}")
+          print(f"Staged ChestESP source JAR: {chest}")
+          print("The feature JARs will be flattened into BetterHitreg; no nested mod JARs are created.")
           PY
-          python3 patches/embed_chestesp.py build/ShadowQuests-fabric-26.1.jar "$(find chestesp/build -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
 
-      - name: Assemble BetterHitreg parent with ShadowQuests and Freecam
+      - name: Assemble the single BetterHitreg mod
         run: |
           python3 - <<'PY'
-          import json
-          import zipfile
           from pathlib import Path
-
-          def find_mod(root, mod_id):
-              matches = []
-              for path in Path(root).rglob("*.jar"):
-                  if path.name.endswith(("-sources.jar", "-javadoc.jar")):
-                      continue
-                  try:
-                      with zipfile.ZipFile(path) as archive:
-                          meta = json.loads(archive.read("fabric.mod.json"))
-                      if meta.get("id") == mod_id:
-                          matches.append(path)
-                  except (KeyError, OSError, zipfile.BadZipFile, json.JSONDecodeError):
-                      continue
-              if len(matches) != 1:
-                  raise SystemExit(f"Expected one {mod_id} JAR under {root}; found: {matches}")
-              return matches[0]
 
           better = Path("betterhitreg/BetterHitreg-1.0.7+26.1.jar")
           integration = Path("integrated/build/libs/betterhitreg-integrated-1.0.0.jar")
-          freecam = find_mod("integrated/libs", "freecam")
           out = Path("build/BetterHitreg-suite-fabric-26.1.jar")
           out.parent.mkdir(parents=True, exist_ok=True)
+          if not better.is_file() or not integration.is_file():
+              raise SystemExit("Missing official BetterHitreg JAR or compiled integration classes.")
           out.write_bytes(better.read_bytes())
           print(f"Official BetterHitreg release: {better}")
           print(f"Integration Mixin JAR: {integration}")
-          print(f"Official Freecam 26.1-line release JAR: {freecam}")
           PY
           BETTERHITREG_OUT="build/BetterHitreg-suite-fabric-26.1.jar"
           INTEGRATION_JAR="integrated/build/libs/betterhitreg-integrated-1.0.0.jar"
+          SHADOWQUESTS_JAR="build/ShadowQuests-fabric-26.1.jar"
+          CHESTESP_JAR="build/ChestESP-fabric-26.1.jar"
           FREECAM_JAR="integrated/libs/Freecam.jar"
           test -f "$BETTERHITREG_OUT"
           test -f "$INTEGRATION_JAR"
+          test -f "$SHADOWQUESTS_JAR"
+          test -f "$CHESTESP_JAR"
           test -f "$FREECAM_JAR"
           python3 patches/merge_betterhitreg_integration.py "$BETTERHITREG_OUT" "$INTEGRATION_JAR"
-          python3 patches/embed_integrated_suite.py "$BETTERHITREG_OUT" build/ShadowQuests-fabric-26.1.jar "$FREECAM_JAR"
+          python3 patches/flatten_integrated_features.py "$BETTERHITREG_OUT" "$SHADOWQUESTS_JAR" "$CHESTESP_JAR" "$FREECAM_JAR"
 
-      - name: Verify final BetterHitreg suite JAR
+      - name: Verify final single BetterHitreg JAR
         run: |
           python3 - <<'PY'
           import json
@@ -188,12 +175,29 @@ jobs:
 
           jar = Path("build/BetterHitreg-suite-fabric-26.1.jar")
           with zipfile.ZipFile(jar) as archive:
+              names = set(archive.namelist())
               parent = json.loads(archive.read("fabric.mod.json"))
               assert parent["name"] == "BetterHitreg", parent.get("name")
               assert parent["id"] == "betterhitreg", parent.get("id")
               assert parent["depends"]["minecraft"] == "26.1", parent["depends"]
               assert parent["depends"]["java"] == ">=25", parent["depends"]
-              assert "you.jass.betterhitreg.IntegratedSuiteMod" in parent["entrypoints"]["main"]
+              assert "jars" not in parent, "Child JARs must not be registered."
+              assert not any(name.startswith("META-INF/jars/") for name in names)
+              descriptors = [name for name in names if name.endswith("fabric.mod.json")]
+              assert descriptors == ["fabric.mod.json"], descriptors
+
+              main = parent["entrypoints"]["main"]
+              client = parent["entrypoints"]["client"]
+              for entrypoint in (
+                  "you.jass.betterhitreg.BetterHitreg",
+                  "you.jass.betterhitreg.IntegratedSuiteMod",
+                  "net.reentityoutliner.ReEntityOutliner",
+                  "net.wimods.chestesp.ChestEspModInitializer",
+              ):
+                  assert entrypoint in main, (entrypoint, main)
+              assert "net.xolt.freecam.fabric.FreecamFabric" in client, client
+              assert "modmenu" not in parent["entrypoints"]
+
               mixin_cfg = json.loads(archive.read("betterhitreg.mixins.json"))
               for name in (
                   "IntegratedSuiteSettingsMixin",
@@ -203,7 +207,37 @@ jobs:
                   "KeyMappingAccessor",
               ):
                   assert name in mixin_cfg["mixins"], name
+
+              mixins = parent.get("mixins", [])
+              mixin_configs = {
+                  item if isinstance(item, str) else item.get("config")
+                  for item in mixins
+              }
+              for name in (
+                  "betterhitreg.mixins.json",
+                  "reentityoutliner.mixins.json",
+                  "reentityoutliner.fabric.mixins.json",
+                  "chestesp.mixins.json",
+                  "freecam-common.mixins.json",
+                  "freecam-fabric.mixins.json",
+                  "mixinextras.init.mixins.json",
+              ):
+                  assert name in mixin_configs, (name, mixin_configs)
+                  assert name in names, name
+
               for class_name in (
+                  "net/reentityoutliner/ReEntityOutliner.class",
+                  "net/reentityoutliner/config/ConfigScreen.class",
+                  "net/reentityoutliner/config/ShadowQuestsGate.class",
+                  "net/reentityoutliner/config/ShadowQuestsPlayersScreen.class",
+                  "net/wimods/chestesp/ChestEspModInitializer.class",
+                  "net/wimods/chestesp/ChestEspMod.class",
+                  "net/wimods/chestesp/ChestEspConfig.class",
+                  "net/xolt/freecam/Freecam.class",
+                  "net/xolt/freecam/fabric/FreecamFabric.class",
+                  "net/xolt/freecam/config/gui/ConfigScreenProvider.class",
+                  "me/shedaniel/autoconfig/AutoConfig.class",
+                  "com/llamalad7/mixinextras/MixinExtrasBootstrap.class",
                   "you/jass/betterhitreg/AddonGate.class",
                   "you/jass/betterhitreg/FreecamIntegration.class",
                   "you/jass/betterhitreg/mixin/IntegratedSuiteSettingsMixin.class",
@@ -212,30 +246,18 @@ jobs:
                   "you/jass/betterhitreg/mixin/FreecamStateAccessor.class",
                   "you/jass/betterhitreg/mixin/KeyMappingAccessor.class",
               ):
-                  assert class_name in archive.namelist(), class_name
-              assert {item["file"] for item in parent.get("jars", [])} == {
-                  "META-INF/jars/shadowquests.jar",
-                  "META-INF/jars/freecam.jar",
-              }
+                  assert class_name in names, class_name
 
-              with zipfile.ZipFile(archive.open("META-INF/jars/shadowquests.jar")) as shadow:
-                  shadow_meta = json.loads(shadow.read("fabric.mod.json"))
-                  assert shadow_meta["name"] == "ShadowQuests"
-                  assert shadow_meta["id"] == "reentityoutliner"
-                  assert {"file": "META-INF/jars/chestesp.jar"} in shadow_meta.get("jars", [])
-                  with zipfile.ZipFile(shadow.open("META-INF/jars/chestesp.jar")) as chest:
-                      chest_meta = json.loads(chest.read("fabric.mod.json"))
-                      assert chest_meta["id"] == "chestesp"
+              class_tweaker = archive.read("unobfuscated.classtweaker").decode("utf-8")
+              assert "accessible field net/minecraft/client/KeyMapping key" in class_tweaker
+              assert "mutable field net/minecraft/client/gui/components/Button onPress" in class_tweaker
+              assert "accessible class net/minecraft/client/gui/components/OptionsList$Entry" in class_tweaker
+              assert any(name.startswith("META-INF/licenses/") for name in names)
+              assert "integratedFeatures" in parent.get("custom", {})
 
-              with zipfile.ZipFile(archive.open("META-INF/jars/freecam.jar")) as freecam:
-                  freecam_meta = json.loads(freecam.read("fabric.mod.json"))
-                  assert freecam_meta["id"] == "freecam"
-                  assert freecam_meta["name"] == "Freecam"
-                  assert freecam_meta["license"] == ["MIT"] or freecam_meta["license"] == "MIT"
-                  assert freecam_meta["depends"]["minecraft"] == ">=26.1.0 <26.2.0-0", freecam_meta["depends"]
-
-          print(f"Verified {jar} ({jar.stat().st_size} bytes)")
-          print("Parent: BetterHitreg; nested modules: ShadowQuests (with ChestESP) and Freecam.")
+          print(f"Verified one BetterHitreg Fabric mod: {jar} ({jar.stat().st_size} bytes)")
+          print("Integrated code: ShadowQuests entity outlines + Player ESP, ChestESP, Freecam and their configuration screens.")
+          print("No child Fabric mod descriptors or nested mod JARs remain.")
           PY
 
       - name: Upload BetterHitreg integrated suite

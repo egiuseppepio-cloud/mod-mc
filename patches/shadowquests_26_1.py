@@ -151,6 +151,32 @@ replace_once(
         if (ShadowQuestsGate.isSuiteEnabled()) {\n            this.addRenderableWidget(ShadowQuestsGate.createEntry(this));\n        }""",
 )
 
+# Player ESP has its own setting and does not depend on the global mob-outline switch.
+replace_once(
+    "common/src/main/java/net/reentityoutliner/config/ConfigManager.java",
+    "    public static Path ConfigPath = null;",
+    """    public static boolean shouldOutlineEntityType(EntityType<?> entityType) {
+        EntityTypesProperties settings = getOrCreateEntityProperties(entityType);
+        if (settings == null || !settings.outlined) {
+            return false;
+        }
+        // Player ESP is independent; regular entity outlines still use the master switch.
+        return entityType == EntityType.PLAYER || outliningEntities;
+    }
+
+    public static Path ConfigPath = null;""",
+)
+replace_once(
+    "common/src/main/java/net/reentityoutliner/mixin/MixinEntity.java",
+    "if (isOutliningEntities()) {",
+    "if (ConfigManager.shouldOutlineEntityType(this.getType())) {",
+)
+replace_once(
+    "common/src/main/java/net/reentityoutliner/mixin/MixinMinecraft.java",
+    "if (isOutliningEntities()){",
+    "if (ConfigManager.shouldOutlineEntityType(entity.getType())){",
+)
+
 # Add the two new screens to the common source set.
 destination = ROOT / JAVA_TARGET
 destination.mkdir(parents=True, exist_ok=True)
