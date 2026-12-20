@@ -1,12 +1,10 @@
 package you.jass.betterhitreg.mixin;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -23,6 +21,7 @@ import you.jass.betterhitreg.ui.UICheckbox;
 import you.jass.betterhitreg.ui.UIElement;
 import you.jass.betterhitreg.ui.UILabel;
 import you.jass.betterhitreg.ui.UITheme;
+import you.jass.betterhitreg.ui.UIUtils;
 
 import java.awt.Color;
 import java.lang.reflect.Constructor;
@@ -32,9 +31,6 @@ import java.util.List;
 @Mixin(targets = "you.jass.betterhitreg.ui.UIScreen")
 public abstract class IntegratedSuiteSettingsMixin {
     @Shadow @Final private List<UIElement> widgets;
-
-    @Unique
-    private Button betterhitreg$hiddenMenuButton;
 
     @ModifyConstant(method = "init", constant = @Constant(intValue = 260))
     private int betterhitreg$expandSettingsPanel(int original) {
@@ -103,21 +99,51 @@ public abstract class IntegratedSuiteSettingsMixin {
                 }
         ));
 
-        betterhitreg$hiddenMenuButton = Button.builder(Component.empty(),
-                        button -> betterhitreg$openHiddenMenu(screen))
-                .size(9, 9)
-                .pos(centerX + 165, centerY + 158)
-                .build();
-        betterhitreg$refreshHiddenMenuButton();
-        ((ScreenAccessor) (Object) screen).betterhitreg$addRenderableWidget(betterhitreg$hiddenMenuButton);
-    }
+        // Keep the 9x9 entry inside the custom widget layer. UIScreen draws its
+        // custom panel after vanilla Screen widgets, which would otherwise cover
+        // a native Button registered through Screen.addRenderableWidget().
+        int hiddenX = Math.max(4, Math.min(centerX + 160, screen.width - 13));
+        int hiddenY = Math.max(4, Math.min(centerY + 155, screen.height - 13));
+        widgets.add(new UIElement() {
+            @Override
+            public void render(Object renderer, int mouseX, int mouseY) {
+                if (!AddonGate.isAccessUnlocked()) {
+                    return;
+                }
+                boolean hovered = mouseX >= hiddenX && mouseX < hiddenX + 9
+                        && mouseY >= hiddenY && mouseY < hiddenY + 9;
+                UIUtils.drawRectangle(renderer, hiddenX, hiddenY, 9, 9,
+                        hovered ? Style.HIGHLIGHTED.color() : Style.BORDER.color());
+                UIUtils.renderOutline(renderer, hiddenX, hiddenY, 9, 9,
+                        hovered ? Style.TEXT.color() : Style.HIGHLIGHTED.color());
+                if (hovered) {
+                    UIUtils.drawRectangle(renderer, hiddenX + 2, hiddenY + 2, 5, 5,
+                            Style.TEXT.color());
+                }
+            }
 
-    @Unique
-    private void betterhitreg$refreshHiddenMenuButton() {
-        if (betterhitreg$hiddenMenuButton != null) {
-            betterhitreg$hiddenMenuButton.visible = AddonGate.isAccessUnlocked();
-            betterhitreg$hiddenMenuButton.active = AddonGate.isAccessUnlocked();
-        }
+            @Override
+            public boolean mouseClicked(double mouseX, double mouseY, int button) {
+                if (button == 0 && AddonGate.isAccessUnlocked()
+                        && mouseX >= hiddenX && mouseX < hiddenX + 9
+                        && mouseY >= hiddenY && mouseY < hiddenY + 9) {
+                    betterhitreg$openHiddenMenu(screen);
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public boolean mouseDragged(double mouseX, double mouseY, int button,
+                                        double deltaX, double deltaY) {
+                return false;
+            }
+
+            @Override
+            public boolean mouseReleased(double mouseX, double mouseY, int button) {
+                return false;
+            }
+        });
     }
 
     @Unique
