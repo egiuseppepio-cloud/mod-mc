@@ -14,7 +14,7 @@ import you.jass.betterhitreg.FreecamIntegration;
 public abstract class FreecamGateMixin {
     @Inject(method = "preTick", at = @At("HEAD"), cancellable = true)
     private static void betterhitreg$guardPreTick(Minecraft client, CallbackInfo ci) {
-        if (!AddonGate.isFeatureFreecamEnabled()) {
+        if (!AddonGate.isFreecamGateEnabled()) {
             FreecamIntegration.forceDisable();
             ci.cancel();
         }
@@ -22,7 +22,7 @@ public abstract class FreecamGateMixin {
 
     @Inject(method = "postTick", at = @At("HEAD"), cancellable = true)
     private static void betterhitreg$guardPostTick(Minecraft client, CallbackInfo ci) {
-        if (!AddonGate.isFeatureFreecamEnabled()) {
+        if (!AddonGate.isFreecamGateEnabled()) {
             FreecamIntegration.forceDisable();
             ci.cancel();
         }
@@ -30,7 +30,7 @@ public abstract class FreecamGateMixin {
 
     @Inject(method = "toggle", at = @At("HEAD"), cancellable = true)
     private static void betterhitreg$guardToggle(CallbackInfo ci) {
-        if (!AddonGate.isFeatureFreecamEnabled()) {
+        if (!AddonGate.isFreecamGateEnabled()) {
             FreecamIntegration.forceDisable();
             ci.cancel();
         }
@@ -38,28 +38,28 @@ public abstract class FreecamGateMixin {
 
     @Inject(method = "activateTripodHandler", at = @At("HEAD"), cancellable = true)
     private static void betterhitreg$guardTripodActivation(CallbackInfoReturnable<Boolean> cir) {
-        if (!AddonGate.isFeatureFreecamEnabled()) {
+        if (!AddonGate.isFreecamGateEnabled()) {
             cir.setReturnValue(false);
         }
     }
 
     @Inject(method = "resetTripodHandler", at = @At("HEAD"), cancellable = true)
     private static void betterhitreg$guardTripodReset(CallbackInfoReturnable<Boolean> cir) {
-        if (!AddonGate.isFeatureFreecamEnabled()) {
+        if (!AddonGate.isFreecamGateEnabled()) {
             cir.setReturnValue(false);
         }
     }
 
     @Inject(method = "switchControls", at = @At("HEAD"), cancellable = true)
     private static void betterhitreg$guardControlSwitch(CallbackInfo ci) {
-        if (!AddonGate.isFeatureFreecamEnabled()) {
+        if (!AddonGate.isFreecamGateEnabled()) {
             ci.cancel();
         }
     }
 
     @Inject(method = "toggleOutline", at = @At("HEAD"), cancellable = true)
     private static void betterhitreg$guardOutlineToggle(CallbackInfo ci) {
-        if (!AddonGate.isFeatureFreecamEnabled()) {
+        if (!AddonGate.isFreecamGateEnabled()) {
             ci.cancel();
         }
     }
