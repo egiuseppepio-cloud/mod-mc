@@ -2,8 +2,9 @@
 """Flatten ShadowQuests, ChestESP and Freecam code into one BetterHitreg Fabric mod.
 
 No child fabric.mod.json or META-INF/jars entries are retained. Fabric API modules
-are supplied by BetterHitreg's existing fabric-api dependency. Cloth Config and
-MixinExtras are flattened because the integrated configuration screens need them.
+are supplied by BetterHitreg's existing fabric-api dependency. Cloth Config is
+flattened for the integrated configuration screens. MixinExtras is supplied as an
+external Fabric dependency and must not be flattened a second time.
 """
 from __future__ import annotations
 
@@ -36,6 +37,7 @@ SKIP_MOD_IDS = {
     "fabric-resource-loader-v1",
     "fabric-screen-api-v1",
     "fabric-registry-sync-v0",
+    "mixinextras",
 }
 TOP_LEVEL_FEATURES = {
     "reentityoutliner": {"main"},
@@ -49,7 +51,6 @@ EXPECTED_MIXINS = {
     "chestesp.mixins.json",
     "freecam-common.mixins.json",
     "freecam-fabric.mixins.json",
-    "mixinextras.init.mixins.json",
 }
 MINECRAFT_VERSION = (26, 1)
 
@@ -205,6 +206,7 @@ feature_versions: dict[str, str] = {}
 feature_ids_seen: set[str] = set()
 excluded_entrypoint_classes: set[str] = set()
 all_mixins: list[object] = []
+required_external_mods: set[str] = set()
 
 
 def add_file(path: str, data: bytes, origin: str) -> None:
@@ -265,6 +267,14 @@ def process_archive(payload: bytes, origin: str, fallback_id: str | None = None)
     with archive:
         metadata = parse_metadata(archive, origin)
         mod_id = metadata.get("id") or fallback_id or safe_component(PurePosixPath(origin).stem)
+
+        if mod_id == "mixinextras":
+            required_external_mods.add(mod_id)
+            print(
+                f"Skipping bundled MixinExtras from {origin}; it must be provided once "
+                "by the user's Fabric profile."
+            )
+            return
 
         if mod_id in SKIP_MOD_IDS or mod_id.startswith("fabric-"):
             print(f"Skipping {mod_id} from {origin}; supplied by BetterHitreg's Fabric API dependency.")
@@ -366,6 +376,14 @@ missing_ids = {"reentityoutliner", "chestesp", "freecam"} - feature_ids_seen
 if missing_ids:
     fail(f"Did not flatten all required integrated features: {sorted(missing_ids)}")
 
+if "mixinextras" not in required_external_mods:
+    fail("Integrated feature JARs did not provide the expected external MixinExtras dependency.")
+
+dependencies = parent_metadata.setdefault("depends", {})
+if not isinstance(dependencies, dict):
+    fail("BetterHitreg fabric.mod.json has an invalid 'depends' section.")
+dependencies["mixinextras"] = ">=0.4.1"
+
 for expected_group, expected_values in {
     "main": [
         "net.reentityoutliner.ReEntityOutliner",
@@ -390,6 +408,15 @@ if not isinstance(parent_mixins, list):
 for mixin in all_mixins:
     if mixin not in parent_mixins:
         parent_mixins.append(mixin)
+
+# MixinExtras owns this config in its external nested mod; BetterHitreg must not register it.
+def mixin_config_name(value):
+    return value if isinstance(value, str) else value.get("config")
+
+parent_mixins[:] = [
+    value for value in parent_mixins
+    if mixin_config_name(value) != "mixinextras.init.mixins.json"
+]
 
 for mixin_name in EXPECTED_MIXINS:
     if mixin_name not in merged_files and mixin_name not in parent_names:
@@ -443,7 +470,6 @@ required_classes = {
     "net/xolt/freecam/fabric/FreecamFabric.class",
     "net/xolt/freecam/config/gui/ConfigScreenProvider.class",
     "me/shedaniel/autoconfig/AutoConfig.class",
-    "com/llamalad7/mixinextras/MixinExtrasBootstrap.class",
     "you/jass/betterhitreg/AddonGate.class",
     "you/jass/betterhitreg/FreecamIntegration.class",
     "you/jass/betterhitreg/mixin/IntegratedSuiteSettingsMixin.class",
@@ -475,6 +501,8 @@ for info, data in parent_entries:
     if name == "fabric.mod.json" or name == "unobfuscated.classtweaker":
         continue
     if name.startswith("META-INF/jars/") or name.endswith(".jar"):
+        continue
+    if name == "mixinextras.init.mixins.json" or name.startswith("com/llamalad7/mixinextras/"):
         continue
     out_parent.append((info, data))
 
@@ -516,6 +544,9 @@ try:
         )
         assert all(path in names for path in required_classes)
         assert all(path in names for path in EXPECTED_MIXINS)
+        assert "mixinextras.init.mixins.json" not in names
+        assert not any(path.startswith("com/llamalad7/mixinextras/") for path in names)
+        assert final_metadata["depends"]["mixinextras"] == ">=0.4.1"
         assert "net.reentityoutliner.ReEntityOutliner" in final_metadata["entrypoints"]["main"]
         assert "net.wimods.chestesp.ChestEspModInitializer" in final_metadata["entrypoints"]["main"]
         assert "net.xolt.freecam.fabric.FreecamFabric" in final_metadata["entrypoints"]["client"]

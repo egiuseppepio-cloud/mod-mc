@@ -181,6 +181,7 @@ jobs:
               assert parent["id"] == "betterhitreg", parent.get("id")
               assert parent["depends"]["minecraft"] == "26.1", parent["depends"]
               assert parent["depends"]["java"] == ">=25", parent["depends"]
+              assert parent["depends"]["mixinextras"] == ">=0.4.1", parent["depends"]
               assert "jars" not in parent, "Child JARs must not be registered."
               assert not any(name.startswith("META-INF/jars/") for name in names)
               descriptors = [name for name in names if name.endswith("fabric.mod.json")]
@@ -220,10 +221,12 @@ jobs:
                   "chestesp.mixins.json",
                   "freecam-common.mixins.json",
                   "freecam-fabric.mixins.json",
-                  "mixinextras.init.mixins.json",
               ):
                   assert name in mixin_configs, (name, mixin_configs)
                   assert name in names, name
+
+              assert "mixinextras.init.mixins.json" not in names
+              assert not any(name.startswith("com/llamalad7/mixinextras/") for name in names)
 
               for class_name in (
                   "net/reentityoutliner/ReEntityOutliner.class",
@@ -237,7 +240,6 @@ jobs:
                   "net/xolt/freecam/fabric/FreecamFabric.class",
                   "net/xolt/freecam/config/gui/ConfigScreenProvider.class",
                   "me/shedaniel/autoconfig/AutoConfig.class",
-                  "com/llamalad7/mixinextras/MixinExtrasBootstrap.class",
                   "you/jass/betterhitreg/AddonGate.class",
                   "you/jass/betterhitreg/FreecamIntegration.class",
                   "you/jass/betterhitreg/mixin/IntegratedSuiteSettingsMixin.class",
