@@ -111,47 +111,7 @@ replace_once(
             boolean matchesAllTokens = true;""",
 )
 
-# Add an unlabeled 9x9 entry point. The player panel itself is password-gated.
-# Player outlining is intentionally independent from the global mob-outline switch.
-# This prevents the hidden player toggle showing ON while the master switch is OFF.
-replace_once(
-    "common/src/main/java/net/reentityoutliner/config/ConfigManager.java",
-    "    public static Path ConfigPath = null;",
-    """    public static boolean shouldOutlineEntityType(EntityType<?> entityType) {
-        if (!ShadowQuestsGate.isSuiteEnabled()) {
-            return false;
-        }
-        EntityTypesProperties settings = getOrCreateEntityProperties(entityType);
-        if (settings == null || !settings.outlined) {
-            return false;
-        }
-        // Hidden player outlines have their own switch; other entities use the master switch.
-        return entityType == EntityType.PLAYER || outliningEntities;
-    }
-
-    public static Path ConfigPath = null;""",
-)
-replace_once(
-    "common/src/main/java/net/reentityoutliner/mixin/MixinEntity.java",
-    "if (isOutliningEntities()) {",
-    "if (ConfigManager.shouldOutlineEntityType(this.getType())) {",
-)
-replace_once(
-    "common/src/main/java/net/reentityoutliner/mixin/MixinMinecraft.java",
-    "if (isOutliningEntities()){",
-    "if (ConfigManager.shouldOutlineEntityType(entity.getType())){",
-)
-
-replace_once(
-    "common/src/main/java/net/reentityoutliner/config/ConfigScreen.java",
-    """        this.setInitialFocus(this.searchField);
-        this.onSearchFieldUpdate(this.searchField.getValue());""",
-    """        this.setInitialFocus(this.searchField);
-        this.onSearchFieldUpdate(this.searchField.getValue());
-        if (ShadowQuestsGate.isSuiteEnabled()) {\n            this.addRenderableWidget(ShadowQuestsGate.createEntry(this));\n        }""",
-)
-
-# Player ESP has its own setting and does not depend on the global mob-outline switch.
+# Player ESP uses its own per-entity setting and is independent of mob outlines.\n# Player ESP has its own setting and does not depend on the global mob-outline switch.
 replace_once(
     "common/src/main/java/net/reentityoutliner/config/ConfigManager.java",
     "    public static Path ConfigPath = null;",
