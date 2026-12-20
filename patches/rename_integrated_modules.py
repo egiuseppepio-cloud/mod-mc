@@ -148,7 +148,7 @@ def resource_name(name):
     if name.endswith(".class"): return map_internal(name[:-6])+".class"
     if name.startswith("META-INF/services/"):
         return "META-INF/services/"+map_dotted(name[len("META-INF/services/"):])
-    for old,new,_asset,_mixins in MODULES.values():
+    for old,new,asset,_mixins in MODULES.values():
         leaf=old.rsplit("/",1)[-1]
         name=name.replace("assets/"+leaf+"/","assets/"+asset+"/")
     if name.startswith("META-INF/licenses/"):
