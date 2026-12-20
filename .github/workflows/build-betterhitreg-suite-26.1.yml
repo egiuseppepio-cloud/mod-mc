@@ -202,6 +202,7 @@ jobs:
               mixin_cfg = json.loads(archive.read("betterhitreg.mixins.json"))
               for name in (
                   "IntegratedSuiteSettingsMixin",
+                  "ScreenAccessor",
                   "FreecamGateMixin",
                   "FreecamFabricMixin",
                   "FreecamStateAccessor",
@@ -243,6 +244,7 @@ jobs:
                   "you/jass/betterhitreg/AddonGate.class",
                   "you/jass/betterhitreg/FreecamIntegration.class",
                   "you/jass/betterhitreg/mixin/IntegratedSuiteSettingsMixin.class",
+                  "you/jass/betterhitreg/mixin/ScreenAccessor.class",
                   "you/jass/betterhitreg/mixin/FreecamGateMixin.class",
                   "you/jass/betterhitreg/mixin/FreecamFabricMixin.class",
                   "you/jass/betterhitreg/mixin/FreecamStateAccessor.class",
