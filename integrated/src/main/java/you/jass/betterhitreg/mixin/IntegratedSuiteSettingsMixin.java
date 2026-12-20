@@ -78,7 +78,6 @@ public abstract class IntegratedSuiteSettingsMixin {
                 checked -> {
                     Settings.setBoolean(AddonGate.ENABLE_KEY, checked);
                     AddonGate.onSettingsChanged();
-                    betterhitreg$refreshHiddenMenuButton();
                 }
         ));
 
@@ -95,7 +94,6 @@ public abstract class IntegratedSuiteSettingsMixin {
                 checked -> {
                     Settings.setBoolean(AddonGate.SERVER_PERMISSION_KEY, checked);
                     AddonGate.onSettingsChanged();
-                    betterhitreg$refreshHiddenMenuButton();
                 }
         ));
 
