@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -33,10 +32,6 @@ import java.util.List;
 @Mixin(targets = "you.jass.betterhitreg.ui.UIScreen")
 public abstract class IntegratedSuiteSettingsMixin {
     @Shadow @Final private List<UIElement> widgets;
-
-    @Invoker("addRenderableWidget")
-    protected abstract <T extends GuiEventListener & Renderable & NarratableEntry> T
-            betterhitreg$addRenderableWidget(T widget);
 
     @Unique
     private Button betterhitreg$hiddenMenuButton;
@@ -114,7 +109,7 @@ public abstract class IntegratedSuiteSettingsMixin {
                 .pos(centerX + 165, centerY + 158)
                 .build();
         betterhitreg$refreshHiddenMenuButton();
-        betterhitreg$addRenderableWidget(betterhitreg$hiddenMenuButton);
+        ((ScreenAccessor) (Object) screen).betterhitreg$addRenderableWidget(betterhitreg$hiddenMenuButton);
     }
 
     @Unique
