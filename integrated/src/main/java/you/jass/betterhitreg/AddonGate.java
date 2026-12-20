@@ -3,58 +3,81 @@ package you.jass.betterhitreg;
 import you.jass.betterhitreg.settings.Settings;
 
 /**
- * The two BetterHitreg checkboxes unlock the hidden-menu entry point only.
- * Feature switches inside that menu independently control integrated tools.
+ * Three BetterHitreg switches control access to the integrated suite.
+ * The only valid access combination is: suite enabled, emergency mode off,
+ * and multiplayer rules acknowledged.
  */
 public final class AddonGate {
     public static final String ENABLE_KEY = "integratedTools";
+    public static final String EMERGENCY_MODE_KEY = "integratedEmergencyMode";
     public static final String SERVER_PERMISSION_KEY = "confirmServerPermission";
     public static final String FREECAM_FEATURE_KEY = "integratedFreecam";
 
     private AddonGate() {
     }
 
-    /** Both access checkboxes must be enabled before the hidden square is visible. */
+    /** Access is unlocked only by switches 1 and 3; switch 2 must stay off. */
     public static boolean isAccessUnlocked() {
         return Settings.getBoolean(ENABLE_KEY)
+                && !Settings.getBoolean(EMERGENCY_MODE_KEY)
                 && Settings.getBoolean(SERVER_PERMISSION_KEY);
     }
 
-    /** Backwards-compatible method used by the hidden password screen. */
-    public static boolean isEnabled() {
+    /** BetterHitreg's F4 camera control follows the same three-switch gate. */
+    public static boolean isFeatureCameraEnabled() {
         return isAccessUnlocked();
     }
 
-    /** Independent feature switch inside the hidden menu. */
+    /** Freecam needs both suite access and its own switch in the hidden menu. */
     public static boolean isFeatureFreecamEnabled() {
-        return Settings.getBoolean(FREECAM_FEATURE_KEY);
+        return isAccessUnlocked() && Settings.getBoolean(FREECAM_FEATURE_KEY);
     }
 
     public static void setFeatureFreecamEnabled(boolean enabled) {
-        Settings.setBoolean(FREECAM_FEATURE_KEY, enabled);
-        FreecamIntegration.setBindingsEnabled(enabled);
+        boolean allowed = enabled && isAccessUnlocked();
+        Settings.setBoolean(FREECAM_FEATURE_KEY, allowed);
+        FreecamIntegration.setBindingsEnabled(allowed);
+        if (!allowed) {
+            FreecamIntegration.forceDisable();
+        }
     }
 
-    /** No runtime feature gates are tied to the two menu-access checkboxes. */
+    /** Apply the saved state after BetterHitreg settings are initialized. */
     public static void initialize() {
+        onSettingsChanged();
+    }
+
+    /** Reconcile every integrated control whenever one of the three switches changes. */
+    public static synchronized void onSettingsChanged() {
+        boolean unlocked = isAccessUnlocked();
+        IntegratedModuleBridge.setBindingsEnabled(unlocked);
         FreecamIntegration.setBindingsEnabled(isFeatureFreecamEnabled());
+
+        if (!unlocked) {
+            disableIntegratedFeatures();
+        }
     }
 
-    public static void onSettingsChanged() {
-        // Only the visibility of the hidden square changes.
-    }
-
-    /** Emergency mode disables all integrated features and relocks the hidden menu. */
+    /** Emergency Mode is latched on and shuts down camera, visuals, ChestESP and Freecam. */
     public static synchronized void emergencyDisable() {
-        Settings.setBoolean(ENABLE_KEY, false);
-        Settings.setBoolean(SERVER_PERMISSION_KEY, false);
-        setFeatureFreecamEnabled(false);
+        Settings.setBoolean(EMERGENCY_MODE_KEY, true);
+        disableIntegratedFeatures();
+
+        // Also force the live camera state off, including when its controls were
+        // already removed before the user entered Emergency Mode.
+        IntegratedModuleBridge.forceDisable();
+        FreecamIntegration.forceDisable();
+    }
+
+    private static void disableIntegratedFeatures() {
+        Settings.setBoolean(FREECAM_FEATURE_KEY, false);
+        IntegratedModuleBridge.setBindingsEnabled(false);
+        FreecamIntegration.setBindingsEnabled(false);
 
         invokeStatic("net.reentityoutliner.config.ShadowQuestsGate",
                 "emergencyDisableVisuals");
         invokeStaticBoolean("net.reentityoutliner.config.ChestEspBridge",
                 "setEnabled", false);
-        FreecamIntegration.forceDisable();
     }
 
     private static void invokeStatic(String className, String methodName) {

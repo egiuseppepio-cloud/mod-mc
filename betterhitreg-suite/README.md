@@ -1,26 +1,27 @@
 # BetterHitreg Integrated Suite — Minecraft Java 26.1
 
-BetterHitreg is the visible parent mod in the normal Fabric Mods list. ShadowQuests, ChestESP, and Freecam are included as identifiable nested Fabric mods with their upstream identities and licenses preserved.
+BetterHitreg is the visible parent mod in the normal Fabric Mods list. ShadowQuests, ChestESP, and Freecam are included in the same BetterHitreg distribution.
 
-## Two-switch activation
+## Three-switch activation
 
-Open BetterHitreg's **Custom Settings** screen. The **Integrated Add-ons** section contains two separate consent switches:
+Open BetterHitreg's **Custom Settings** screen. The **BetterHitreg Suite Control** section contains exactly three switches:
 
-1. **Enable Integrated Add-ons**
-2. **Confirm Server Permission**
+1. **Enable BetterHitreg Integrated Suite** — must be ON.
+2. **Emergency Mode - Disable All Features** — must be OFF.
+3. **I Confirm Multiplayer Server Rules** — must be ON.
 
-Both switches must be enabled to activate the integrated suite. When either switch is off, the 9x9 entry square is not added to the ShadowQuests entity selector, Freecam is forced off, ChestESP is disabled, Player ESP outlines are cleared, and Freecam key mappings are removed from Minecraft's Controls screen.
+Only the combination **1 ON + 2 OFF + 3 ON** unlocks the 9x9 entry square and the integrated camera controls. Combinations such as 1+2 or all three ON remain locked.
 
-The switches are independent. Enabling only one does not partially activate the suite. **Emergency Mode - Disable All** in the advanced panel turns both switches off and applies the same shutdown.
+Turning off switch 1 or switch 3 automatically latches Emergency Mode ON. Emergency Mode disables BetterHitreg's F4 camera controls, clears all ShadowQuests entity/player outlines, disables ChestESP, and forces Freecam off. To unlock again, keep switches 1 and 3 ON and turn Emergency Mode OFF.
+
+The server-rules switch is an explicit user acknowledgement, not a server permission check or a method of bypassing server rules. Check each server's rules before enabling client features.
 
 ## Integrated features
 
-- **BetterHitreg** — hit-registration diagnostics, hit visuals, and its own settings and controls.
+- **BetterHitreg** — hit-registration diagnostics, hit visuals, camera and its own settings and controls.
 - **ShadowQuests** — entity outlines through obstacles, with Player ESP in the password-gated advanced panel.
-- **ChestESP** — container highlighting, bundled inside ShadowQuests and separately identified to Fabric Loader.
-- **Freecam** — free-camera and tripod functionality, controlled by the advanced panel. Its key mappings appear in Controls only while both BetterHitreg switches are enabled.
-
-BetterHitreg remains visible in Mods. The nested components also retain their mod IDs and metadata; this build does not hide installed mods from Fabric Loader, servers, or anticheat tools and does not add an anticheat bypass.
+- **ChestESP** — container highlighting bundled in the same BetterHitreg distribution.
+- **Freecam** — free-camera and tripod functionality, controlled by the advanced panel.
 
 ## Runtime requirements
 
@@ -31,12 +32,12 @@ BetterHitreg remains visible in Mods. The nested components also retain their mo
 
 ## Important multiplayer note
 
-Freecam changes the client camera and may be disallowed by individual multiplayer servers. BetterHitreg's confirmation checkbox is an explicit user acknowledgement, not a server permission check or a method of bypassing server rules. Check each server's rules before enabling the integrated features.
+Freecam changes the client camera and may be disallowed by individual multiplayer servers. BetterHitreg's confirmation checkbox is an explicit user acknowledgement, not a server permission check or a way to bypass server rules. Check each server's rules before enabling the integrated features.
 
 The password gate in the advanced panel is local client UI only. It is not server authentication or anti-tamper security; a person who can modify the client or its files can bypass it.
 
 ## Build
 
-The workflow **Build BetterHitreg Integrated Suite for Minecraft 26.1** starts with the official BetterHitreg 1.0.7+26.1 release, overlays the two-switch UI and Freecam gate Mixins, downloads the checksum-pinned official Freecam 1.6.1 Fabric build for the 26.1 release line, then builds ShadowQuests and ChestESP. It nests ChestESP inside ShadowQuests and packages both child mods under BetterHitreg, verifying every mod ID and the Freecam Minecraft dependency range before uploading the artifact called betterhitreg-suite-fabric-26.1.
+The workflow **Build BetterHitreg Integrated Suite for Minecraft 26.1** starts with the official BetterHitreg 1.0.7+26.1 release, overlays the suite switches and integration Mixins, downloads the official Freecam Fabric build for the 26.1 release line, then builds ShadowQuests and ChestESP. The build verification checks the single BetterHitreg JAR before uploading the artifact called betterhitreg-suite-fabric-26.1.
 
 See THIRD_PARTY_NOTICES.md for source revisions and licenses.
