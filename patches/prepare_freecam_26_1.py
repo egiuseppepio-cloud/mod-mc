@@ -159,7 +159,7 @@ replace_once(
     private static boolean isIntegratedSuiteEnabled() {
         try {
             Class<?> gate = Class.forName("you.jass.betterhitreg.AddonGate");
-            return Boolean.TRUE.equals(gate.getMethod("isEnabled").invoke(null));
+            return Boolean.TRUE.equals(gate.getMethod("isAccessUnlocked").invoke(null));
         } catch (ReflectiveOperationException | LinkageError exception) {
             return false;
         }
@@ -213,7 +213,7 @@ public class FreecamFabric implements ClientModInitializer {
     private static boolean readBetterHitregGate() {
         try {
             Class<?> gate = Class.forName("you.jass.betterhitreg.AddonGate");
-            return Boolean.TRUE.equals(gate.getMethod("isEnabled").invoke(null));
+            return Boolean.TRUE.equals(gate.getMethod("isAccessUnlocked").invoke(null));
         } catch (ReflectiveOperationException | LinkageError exception) {
             return false;
         }
