@@ -31,7 +31,7 @@ public final class AddonGate {
     }
 
     /** Freecam needs suite access and its own switch in the hidden menu. */
-    public static boolean isFeatureFreecamEnabled() {
+    public static boolean isFreecamGateEnabled() {
         return isAccessUnlocked() && Settings.getBoolean(FREECAM_FEATURE_KEY);
     }
 
@@ -53,7 +53,7 @@ public final class AddonGate {
     public static synchronized void onSettingsChanged() {
         boolean unlocked = isAccessUnlocked();
         invokeStaticBoolean(CAMERA_BRIDGE, "setBindingsEnabled", unlocked);
-        FreecamIntegration.setBindingsEnabled(isFeatureFreecamEnabled());
+        FreecamIntegration.setBindingsEnabled(isFreecamGateEnabled());
 
         if (!unlocked) {
             disableIntegratedFeatures();
