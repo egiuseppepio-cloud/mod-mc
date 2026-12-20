@@ -221,7 +221,7 @@ def add_file(path: str, data: bytes, origin: str) -> None:
             combined = list(dict.fromkeys(
                 line.strip() for line in old_lines + new_lines if line.strip()
             ))
-            merged_files[normalized] = ("\n".join(combined) + "\\n").encode("utf-8")
+            merged_files[normalized] = ("\n".join(combined) + "\n").encode("utf-8")
             return
         fail(
             f"Conflicting flattened file {normalized!r}: "
