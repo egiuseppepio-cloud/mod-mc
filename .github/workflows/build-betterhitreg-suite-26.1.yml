@@ -165,6 +165,7 @@ jobs:
           test -f "$FREECAM_JAR"
           python3 patches/merge_betterhitreg_integration.py "$BETTERHITREG_OUT" "$INTEGRATION_JAR"
           python3 patches/flatten_integrated_features.py "$BETTERHITREG_OUT" "$SHADOWQUESTS_JAR" "$CHESTESP_JAR" "$FREECAM_JAR"
+          python3 patches/rename_integrated_modules.py "$BETTERHITREG_OUT"
 
       - name: Verify final single BetterHitreg JAR
         run: |
@@ -177,91 +178,100 @@ jobs:
           with zipfile.ZipFile(jar) as archive:
               names = set(archive.namelist())
               parent = json.loads(archive.read("fabric.mod.json"))
-              assert parent["name"] == "BetterHitreg", parent.get("name")
-              assert parent["id"] == "betterhitreg", parent.get("id")
+              assert parent["name"] == "BetterHitreg", parent
+              assert parent["id"] == "betterhitreg", parent
               assert parent["depends"]["minecraft"] == "26.1", parent["depends"]
               assert parent["depends"]["java"] == ">=25", parent["depends"]
               assert parent["depends"]["mixinextras"] == ">=0.4.1", parent["depends"]
-              assert "jars" not in parent, "Child JARs must not be registered."
-              assert not any(name.startswith("META-INF/jars/") for name in names)
-              descriptors = [name for name in names if name.endswith("fabric.mod.json")]
-              assert descriptors == ["fabric.mod.json"], descriptors
+              assert "jars" not in parent
+              assert not any(n.startswith("META-INF/jars/") for n in names)
+              assert [n for n in names if n.endswith("fabric.mod.json")] == ["fabric.mod.json"]
 
-              main = parent["entrypoints"]["main"]
-              client = parent["entrypoints"]["client"]
-              for entrypoint in (
-                  "you.jass.betterhitreg.BetterHitreg",
-                  "you.jass.betterhitreg.IntegratedSuiteMod",
-                  "net.reentityoutliner.ReEntityOutliner",
-                  "net.wimods.chestesp.ChestEspModInitializer",
-              ):
-                  assert entrypoint in main, (entrypoint, main)
-              assert "net.xolt.freecam.fabric.FreecamFabric" in client, client
-              assert "modmenu" not in parent["entrypoints"]
+              def entrypoint_class(value):
+                  if isinstance(value, str):
+                      return value.split("::", 1)[0].replace(".", "/") + ".class"
+                  if isinstance(value, dict) and isinstance(value.get("value"), str):
+                      return value["value"].split("::", 1)[0].replace(".", "/") + ".class"
+                  return None
 
-              mixin_cfg = json.loads(archive.read("betterhitreg.mixins.json"))
-              for name in (
-                  "IntegratedSuiteSettingsMixin",
-                  "ScreenAccessor",
-                  "FreecamGateMixin",
-                  "FreecamFabricMixin",
-                  "FreecamStateAccessor",
-                  "KeyMappingAccessor",
-              ):
-                  assert name in mixin_cfg["mixins"], name
+              entrypoints = parent["entrypoints"]
+              assert "modmenu" not in entrypoints
+              for group in ("main", "client"):
+                  assert group in entrypoints
+                  values = entrypoints[group]
+                  if not isinstance(values, list):
+                      values = [values]
+                  for value in values:
+                      target = entrypoint_class(value)
+                      assert target and target in names, (group, value, target)
+
+              internal_roots = (
+                  "you/jass/betterhitreg/internal/a/",
+                  "you/jass/betterhitreg/internal/b/",
+                  "you/jass/betterhitreg/internal/c/",
+              )
+              counts = [sum(n.startswith(root) and n.endswith(".class") for n in names) for root in internal_roots]
+              assert counts[0] >= 20 and counts[1] >= 30 and counts[2] >= 60, counts
 
               mixins = parent.get("mixins", [])
               mixin_configs = {
                   item if isinstance(item, str) else item.get("config")
                   for item in mixins
               }
-              for name in (
+              expected_configs = (
                   "betterhitreg.mixins.json",
-                  "reentityoutliner.mixins.json",
-                  "reentityoutliner.fabric.mixins.json",
-                  "chestesp.mixins.json",
-                  "freecam-common.mixins.json",
-                  "freecam-fabric.mixins.json",
+                  "bhr-internal-a.mixins.json",
+                  "bhr-internal-a.fabric.mixins.json",
+                  "bhr-internal-b.mixins.json",
+                  "bhr-internal-c-common.mixins.json",
+                  "bhr-internal-c-fabric.mixins.json",
+              )
+              for name in expected_configs:
+                  assert name in mixin_configs and name in names, (name, mixin_configs)
+
+              parent_cfg = json.loads(archive.read("betterhitreg.mixins.json"))
+              for name in (
+                  "IntegratedSuiteSettingsMixin", "ScreenAccessor",
+                  "CameraGateMixin", "CameraFabricMixin",
+                  "CameraStateAccessor", "KeyMappingAccessor",
               ):
-                  assert name in mixin_configs, (name, mixin_configs)
-                  assert name in names, name
+                  assert name in parent_cfg["mixins"], name
+
+              for config_name in expected_configs:
+                  config = json.loads(archive.read(config_name))
+                  package = config["package"].replace(".", "/")
+                  for group in ("mixins", "client", "server"):
+                      for simple in config.get(group, []):
+                          assert package + "/" + simple + ".class" in names, (config_name, simple)
+                  plugin = config.get("plugin")
+                  if plugin:
+                      assert plugin.replace(".", "/") + ".class" in names, (config_name, plugin)
 
               assert "mixinextras.init.mixins.json" not in names
-              assert not any(name.startswith("com/llamalad7/mixinextras/") for name in names)
-
-              for class_name in (
-                  "net/reentityoutliner/ReEntityOutliner.class",
-                  "net/reentityoutliner/config/ConfigScreen.class",
-                  "net/reentityoutliner/config/ShadowQuestsGate.class",
-                  "net/reentityoutliner/config/ShadowQuestsPlayersScreen.class",
-                  "net/wimods/chestesp/ChestEspModInitializer.class",
-                  "net/wimods/chestesp/ChestEspMod.class",
-                  "net/wimods/chestesp/ChestEspConfig.class",
-                  "net/xolt/freecam/Freecam.class",
-                  "net/xolt/freecam/fabric/FreecamFabric.class",
-                  "net/xolt/freecam/config/gui/ConfigScreenProvider.class",
-                  "me/shedaniel/autoconfig/AutoConfig.class",
-                  "you/jass/betterhitreg/AddonGate.class",
-                  "you/jass/betterhitreg/FreecamIntegration.class",
-                  "you/jass/betterhitreg/mixin/IntegratedSuiteSettingsMixin.class",
-                  "you/jass/betterhitreg/mixin/ScreenAccessor.class",
-                  "you/jass/betterhitreg/mixin/FreecamGateMixin.class",
-                  "you/jass/betterhitreg/mixin/FreecamFabricMixin.class",
-                  "you/jass/betterhitreg/mixin/FreecamStateAccessor.class",
-                  "you/jass/betterhitreg/mixin/KeyMappingAccessor.class",
-              ):
-                  assert class_name in names, class_name
-
+              assert not any(n.startswith("com/llamalad7/mixinextras/") for n in names)
               class_tweaker = archive.read("unobfuscated.classtweaker").decode("utf-8")
               assert "accessible field net/minecraft/client/KeyMapping key" in class_tweaker
               assert "mutable field net/minecraft/client/gui/components/Button onPress" in class_tweaker
               assert "accessible class net/minecraft/client/gui/components/OptionsList$Entry" in class_tweaker
-              assert any(name.startswith("META-INF/licenses/") for name in names)
-              assert "integratedFeatures" in parent.get("custom", {})
+              assert any(n.startswith("META-INF/licenses/") for n in names)
+              assert "integratedFeatures" not in parent.get("custom", {})
+
+              forbidden = (
+                  b"net/reentityoutliner", b"net/wimods/chestesp", b"net/xolt/freecam",
+                  b"reentityoutliner", b"chestesp", b"freecam",
+                  b"shadowquests", b"chestesp", b"freecam",
+              )
+              for name in names:
+                  if name.startswith("META-INF/licenses/"):
+                      continue
+                  payload = name.encode("utf-8") + archive.read(name)
+                  lowered = payload.lower()
+                  for token in forbidden:
+                      assert token.lower() not in lowered, (name, token)
 
           print(f"Verified one BetterHitreg Fabric mod: {jar} ({jar.stat().st_size} bytes)")
-          print("Integrated code: ShadowQuests entity outlines + Player ESP, ChestESP, Freecam and their configuration screens.")
-          print("No child Fabric mod descriptors or nested mod JARs remain.")
+          print(f"Relocated implementation classes: Visuals={counts[0]}, StorageOverlay={counts[1]}, Camera={counts[2]}")
+          print("No legacy implementation package, mod ID, child descriptor or nested mod JAR remains.")
           PY
 
       - name: Upload BetterHitreg integrated suite
