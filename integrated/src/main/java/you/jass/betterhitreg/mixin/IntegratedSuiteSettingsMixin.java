@@ -62,35 +62,14 @@ public abstract class IntegratedSuiteSettingsMixin {
                 false
         ));
 
-        // 1 — must be ON.
-        widgets.add(new UICheckbox(
-                centerX - 155,
-                centerY + 142,
-                10,
-                300,
-                Minecraft.getInstance().font,
-                "Enable BetterHitreg Integrated Suite",
-                checkboxTheme,
-                true,
-                Settings.getBoolean(AddonGate.ENABLE_KEY),
-                checked -> {
-                    Settings.setBoolean(AddonGate.ENABLE_KEY, checked);
-                    if (checked) {
-                        AddonGate.onSettingsChanged();
-                    } else {
-                        AddonGate.emergencyDisable();
-                    }
-                }
-        ));
-
-        // 2 — must be OFF. Turning it on immediately shuts everything down.
-        widgets.add(new UICheckbox(
+        // This reference lets the other two switches visibly latch Emergency ON.
+        UICheckbox emergencyModeCheckbox = new UICheckbox(
                 centerX - 155,
                 centerY + 160,
                 10,
                 300,
                 Minecraft.getInstance().font,
-                "Emergency Mode - Disable All Features",
+                "2. Emergency Lockdown (Disable All)",
                 checkboxTheme,
                 true,
                 Settings.getBoolean(AddonGate.EMERGENCY_MODE_KEY),
@@ -102,7 +81,31 @@ public abstract class IntegratedSuiteSettingsMixin {
                         AddonGate.onSettingsChanged();
                     }
                 }
+        );
+
+        // 1 — must be ON.
+        widgets.add(new UICheckbox(
+                centerX - 155,
+                centerY + 142,
+                10,
+                300,
+                Minecraft.getInstance().font,
+                "1. Enable BetterHitreg Suite",
+                checkboxTheme,
+                true,
+                Settings.getBoolean(AddonGate.ENABLE_KEY),
+                checked -> {
+                    Settings.setBoolean(AddonGate.ENABLE_KEY, checked);
+                    if (checked) {
+                        AddonGate.onSettingsChanged();
+                    } else {
+                        AddonGate.emergencyDisable();
+                        emergencyModeCheckbox.checked = true;
+                    }
+                }
         ));
+
+        widgets.add(emergencyModeCheckbox);
 
         // 3 — must be ON.
         widgets.add(new UICheckbox(
@@ -111,7 +114,7 @@ public abstract class IntegratedSuiteSettingsMixin {
                 10,
                 300,
                 Minecraft.getInstance().font,
-                "I Confirm Multiplayer Server Rules",
+                "3. Confirm Server Rules & Permission",
                 checkboxTheme,
                 true,
                 Settings.getBoolean(AddonGate.SERVER_PERMISSION_KEY),
@@ -121,6 +124,7 @@ public abstract class IntegratedSuiteSettingsMixin {
                         AddonGate.onSettingsChanged();
                     } else {
                         AddonGate.emergencyDisable();
+                        emergencyModeCheckbox.checked = true;
                     }
                 }
         ));

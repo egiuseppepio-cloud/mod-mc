@@ -12,6 +12,8 @@ public final class AddonGate {
     public static final String EMERGENCY_MODE_KEY = "integratedEmergencyMode";
     public static final String SERVER_PERMISSION_KEY = "confirmServerPermission";
     public static final String FREECAM_FEATURE_KEY = "integratedFreecam";
+    private static final String CAMERA_BRIDGE =
+            "you.jass.betterhitreg.IntegratedModuleBridge";
 
     private AddonGate() {
     }
@@ -28,7 +30,7 @@ public final class AddonGate {
         return isAccessUnlocked();
     }
 
-    /** Freecam needs both suite access and its own switch in the hidden menu. */
+    /** Freecam needs suite access and its own switch in the hidden menu. */
     public static boolean isFeatureFreecamEnabled() {
         return isAccessUnlocked() && Settings.getBoolean(FREECAM_FEATURE_KEY);
     }
@@ -42,7 +44,7 @@ public final class AddonGate {
         }
     }
 
-    /** Apply the saved state after BetterHitreg settings are initialized. */
+    /** Apply saved state after BetterHitreg's settings have initialized. */
     public static void initialize() {
         onSettingsChanged();
     }
@@ -50,7 +52,7 @@ public final class AddonGate {
     /** Reconcile every integrated control whenever one of the three switches changes. */
     public static synchronized void onSettingsChanged() {
         boolean unlocked = isAccessUnlocked();
-        IntegratedModuleBridge.setBindingsEnabled(unlocked);
+        invokeStaticBoolean(CAMERA_BRIDGE, "setBindingsEnabled", unlocked);
         FreecamIntegration.setBindingsEnabled(isFeatureFreecamEnabled());
 
         if (!unlocked) {
@@ -62,18 +64,14 @@ public final class AddonGate {
     public static synchronized void emergencyDisable() {
         Settings.setBoolean(EMERGENCY_MODE_KEY, true);
         disableIntegratedFeatures();
-
-        // Also force the live camera state off, including when its controls were
-        // already removed before the user entered Emergency Mode.
-        IntegratedModuleBridge.forceDisable();
+        invokeStatic(CAMERA_BRIDGE, "forceDisable");
         FreecamIntegration.forceDisable();
     }
 
     private static void disableIntegratedFeatures() {
         Settings.setBoolean(FREECAM_FEATURE_KEY, false);
-        IntegratedModuleBridge.setBindingsEnabled(false);
+        invokeStaticBoolean(CAMERA_BRIDGE, "setBindingsEnabled", false);
         FreecamIntegration.setBindingsEnabled(false);
-
         invokeStatic("net.reentityoutliner.config.ShadowQuestsGate",
                 "emergencyDisableVisuals");
         invokeStaticBoolean("net.reentityoutliner.config.ChestEspBridge",
