@@ -26,13 +26,6 @@ dependencies {
     compileOnly files("libs/BetterHitreg.jar")
 }
 
-loom {
-    mixin {
-        useLegacyMixinAp = true
-        defaultRefmapName = "betterhitreg-integrated.refmap.json"
-    }
-}
-
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(25)
