@@ -34,7 +34,7 @@ public final class FreecamBridge {
     /** Reports whether Freecam controls are allowed by the hidden menu. */
     public static boolean isEnabled() {
         try {
-            return Boolean.TRUE.equals(gateClass().getMethod("isFeatureFreecamEnabled").invoke(null));
+            return Boolean.TRUE.equals(gateClass().getMethod("isFreecamGateEnabled").invoke(null));
         } catch (ReflectiveOperationException | LinkageError exception) {
             return false;
         }
