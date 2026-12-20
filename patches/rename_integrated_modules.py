@@ -269,9 +269,73 @@ def class_name(data):
     if tag!=7: raise ValueError("Invalid this_class index")
     return cp[name_idx]
 
+def verify_unique_members(data, archive_name):
+    """Reject duplicate JVM field/method signatures after namespace rewriting."""
+    if data[:4] != b"\xca\xfe\xba\xbe":
+        raise SystemExit(f"Invalid class file while checking members: {archive_name}")
+    pos = 8
+    constant_count = struct.unpack_from(">H", data, pos)[0]
+    pos += 2
+    constant_pool = [None] * constant_count
+    index = 1
+    while index < constant_count:
+        tag = data[pos]
+        pos += 1
+        if tag == 1:
+            length = struct.unpack_from(">H", data, pos)[0]
+            pos += 2
+            constant_pool[index] = data[pos:pos + length].decode("utf-8", "replace")
+            pos += length
+        elif tag in (3, 4):
+            pos += 4
+        elif tag in (5, 6):
+            pos += 8
+            index += 1
+        elif tag in (7, 8, 16, 19, 20):
+            pos += 2
+        elif tag in (9, 10, 11, 12, 17, 18):
+            pos += 4
+        elif tag == 15:
+            pos += 3
+        else:
+            raise SystemExit(f"Unknown constant-pool tag {tag} in {archive_name}")
+        index += 1
+
+    # access_flags, this_class, super_class, then interfaces.
+    pos += 6
+    interface_count = struct.unpack_from(">H", data, pos)[0]
+    pos += 2 + 2 * interface_count
+
+    def read_members(kind):
+        nonlocal pos
+        count = struct.unpack_from(">H", data, pos)[0]
+        pos += 2
+        seen = set()
+        for _ in range(count):
+            _access, name_index, descriptor_index = struct.unpack_from(">HHH", data, pos)
+            pos += 6
+            name = constant_pool[name_index]
+            descriptor = constant_pool[descriptor_index]
+            signature = (name, descriptor)
+            if signature in seen:
+                raise SystemExit(
+                    f"Duplicate JVM {kind} {name}{descriptor} after relocation in {archive_name}"
+                )
+            seen.add(signature)
+            attribute_count = struct.unpack_from(">H", data, pos)[0]
+            pos += 2
+            for _ in range(attribute_count):
+                attribute_length = struct.unpack_from(">I", data, pos + 2)[0]
+                pos += 6 + attribute_length
+
+    read_members("field")
+    read_members("method")
+
 for name,(_info,data) in new_entries.items():
-    if name.endswith(".class") and class_name(data)!=name[:-6]:
-        raise SystemExit(f"Class path/name mismatch: {name}")
+    if name.endswith(".class"):
+        if class_name(data) != name[:-6]:
+            raise SystemExit(f"Class path/name mismatch: {name}")
+        verify_unique_members(data, name)
 for old in ("net/reentityoutliner/ReEntityOutliner","net/wimods/chestesp/ChestEspModInitializer","net/xolt/freecam/fabric/FreecamFabric"):
     mapped=map_dotted(old)
     group="client" if old.startswith("net/xolt") else "main"
