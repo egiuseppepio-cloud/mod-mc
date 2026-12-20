@@ -19,7 +19,7 @@ public final class FreecamIntegration {
     /** Called at the end of FreecamFabric's original client initialization. */
     public static synchronized void onFreecamInitialized() {
         initialized = true;
-        applyBindings(AddonGate.isFeatureFreecamEnabled());
+        applyBindings(AddonGate.isFreecamGateEnabled());
     }
 
     /** Enables or removes Freecam's key mappings when the hidden-menu feature switch changes. */
