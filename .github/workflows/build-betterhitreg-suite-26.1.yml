@@ -226,7 +226,7 @@ jobs:
               assert parent["id"] == "betterhitreg", parent
               assert parent["depends"]["minecraft"] == "26.1", parent["depends"]
               assert parent["depends"]["java"] == ">=25", parent["depends"]
-              assert parent["depends"]["mixinextras"] == ">=0.4.1", parent["depends"]
+              assert parent["depends"]["mixinextras"] == ">=0.5.5", parent["depends"]
               assert "jars" not in parent
               assert not any(n.startswith("META-INF/jars/") for n in names)
               assert [n for n in names if n.endswith("fabric.mod.json")] == ["fabric.mod.json"]
