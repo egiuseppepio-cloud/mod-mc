@@ -62,8 +62,8 @@ replace_once(
 # initializer lives in the parent package and must import it explicitly.
 replace_once(
     "fabric/src/main/java/net/reentityoutliner/ReEntityOutliner.java",
-    "package net.reentityoutliner;\\n",
-    "package net.reentityoutliner;\\n\\nimport net.reentityoutliner.config.ShadowQuestsGate;\\n",
+    "package net.reentityoutliner;\n",
+    "package net.reentityoutliner;\n\nimport net.reentityoutliner.config.ShadowQuestsGate;\n",
 )
 
 # Fabric's 26.1 setup uses Gradle 9.4 and Java 25.
