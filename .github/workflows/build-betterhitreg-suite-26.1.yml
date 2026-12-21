@@ -100,7 +100,7 @@ jobs:
 
       - name: Build patched Freecam source
         working-directory: freecam-source
-        run: ./gradlew --no-daemon --stacktrace :fabric:build
+        run: ./gradlew --no-daemon --stacktrace :fabric:buildAndCollect
 
       - name: Stage patched parent mods for integration compilation
         run: |
@@ -127,7 +127,7 @@ jobs:
               return matches[0]
 
           better = find_mod("betterhitreg-source/build/libs", "betterhitreg")
-          freecam = find_mod("freecam-source/fabric/build", "freecam")
+          freecam = find_mod("freecam-source/build/libs", "freecam")
           Path("integrated/libs").mkdir(parents=True, exist_ok=True)
           shutil.copyfile(better, "integrated/libs/BetterHitreg.jar")
           shutil.copyfile(freecam, "integrated/libs/Freecam.jar")
