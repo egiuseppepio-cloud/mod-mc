@@ -17,11 +17,9 @@ def replace_once(relative_path: str, old: str, new: str) -> None:
     path.write_text(source.replace(old, new, 1), encoding="utf-8")
 
 
-replace_once(
-    "stonecutter.gradle.kts",
-    'stonecutter active "26.4"',
-    'stonecutter active "26.1"',
-)
+# Keep the upstream active source version at 26.4. Stonecutter uses it as
+# the source baseline when generating the 26.1 target; do not switch the active
+# project to 26.1 or the backward compatibility replacements are skipped.
 
 freecam = "common/src/main/java/net/xolt/freecam/Freecam.java"
 
