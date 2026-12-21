@@ -281,8 +281,10 @@ replace_once(
 betterhitreg = "src/main/java/you/jass/betterhitreg/BetterHitreg.java"
 replace_once(
     betterhitreg,
-    """import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;""",
     """import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;""",
+    """import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;""",
 )
 replace_once(
@@ -302,12 +304,12 @@ replace_once(
 # Enable the 26.1 main-level render callback using the exact pinned-source block.
 replace_once(
     betterhitreg,
-    """        //        LevelRenderEvents.END_MAIN.register(context -> {
-        //            Render.render(context.gameRenderer().getMainCamera());
-        //        });""",
-    """        LevelRenderEvents.END_MAIN.register(context -> {
-            Render.render(context.gameRenderer().getMainCamera());
-        });""",
+    """//        LevelRenderEvents.END_MAIN.register(context -> {
+//            Render.render(context.gameRenderer().getMainCamera());
+//        });""",
+    """LevelRenderEvents.END_MAIN.register(context -> {
+    Render.render(context.gameRenderer().getMainCamera());
+});""",
 )
 
 # Remove the coarse one-second player-damage suppression; keep explicit user setting only.
