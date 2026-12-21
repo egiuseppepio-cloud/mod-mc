@@ -54,8 +54,6 @@ replace_once(
 \t\tif(this.enabled == enabled)""",
     """\tpublic void setEnabled(boolean enabled)
 \t{
-\t\tif(!betterhitregSuiteEnabled())
-\t\t\treturn;
 \t\tif(this.enabled == enabled)""",
 )
 
