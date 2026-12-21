@@ -433,6 +433,7 @@ sound_filter_mixin.write_text("""package you.jass.betterhitreg.mixin;
 import com.mojang.blaze3d.audio.Channel;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEngine;
+import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -452,7 +453,7 @@ public abstract class SoundFilterMixin {
                     ordinal = 0),
             index = 0
     )
-    private Consumer<Channel> betterhitreg$filterThisSound(Consumer<Channel> original, SoundInstance sound) {
+    private Consumer<Channel> betterhitreg$filterThisSound(Consumer<Channel> original, @Local(argsOnly = true) SoundInstance sound) {
         String path = MultiVersion.getSoundPath(sound);
         if (path == null || (!path.startsWith("entity.player.attack") && !path.contains("hurt"))) {
             return original;
