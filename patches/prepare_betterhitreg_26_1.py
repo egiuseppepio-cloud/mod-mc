@@ -305,9 +305,9 @@ replace_once(
 )
 replace_once(
     betterhitreg,
-    """        //        LevelRenderEvents.END_MAIN.register(context -> {
-        //            Render.render(context.gameRenderer().getMainCamera());
-        //        });""",
+    """//        LevelRenderEvents.END_MAIN.register(context -> {
+ //            Render.render(context.gameRenderer().getMainCamera());
+ //        });""",
     """        LevelRenderEvents.END_MAIN.register(context -> {
             Render.render(context.gameRenderer().getMainCamera());
         });""",
