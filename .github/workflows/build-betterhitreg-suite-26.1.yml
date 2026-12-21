@@ -100,7 +100,7 @@ jobs:
 
       - name: Build patched Freecam source
         working-directory: freecam-source
-        run: gradle --no-daemon --stacktrace :fabric:build
+        run: ./gradlew --no-daemon --stacktrace :fabric:build
 
       - name: Stage patched parent mods for integration compilation
         run: |
