@@ -2,11 +2,7 @@ package you.jass.betterhitreg;
 
 import you.jass.betterhitreg.settings.Settings;
 
-/**
- * Three BetterHitreg switches control access to the integrated suite.
- * The only valid access combination is: suite enabled, emergency mode off,
- * and multiplayer rules acknowledged.
- */
+/** Central, fail-closed permission gate for BetterHitreg's integrated features. */
 public final class AddonGate {
     public static final String ENABLE_KEY = "integratedTools";
     public static final String EMERGENCY_MODE_KEY = "integratedEmergencyMode";
@@ -18,73 +14,47 @@ public final class AddonGate {
     private AddonGate() {
     }
 
-    /** Access is unlocked only by switches 1 and 3; switch 2 must stay off. */
+    /** Access requires switch 1 and switch 3 ON, while the private safety lock is OFF. */
     public static boolean isAccessUnlocked() {
         return Settings.getBoolean(ENABLE_KEY)
                 && !Settings.getBoolean(EMERGENCY_MODE_KEY)
                 && Settings.getBoolean(SERVER_PERMISSION_KEY);
     }
 
-    /** BetterHitreg's F4 camera control follows the same three-switch gate. */
+    /** BetterHitreg's integrated camera control obeys the same access gate. */
     public static boolean isFeatureCameraEnabled() {
         return isAccessUnlocked();
     }
 
-    /** Freecam needs suite access and its own switch in the hidden menu. */
+    /** Freecam additionally needs its own feature switch in the password-protected menu. */
     public static boolean isFreecamGateEnabled() {
         return isAccessUnlocked() && Settings.getBoolean(FREECAM_FEATURE_KEY);
     }
 
     public static void setFeatureFreecamEnabled(boolean enabled) {
-        boolean allowed = enabled && isAccessUnlocked();
-        Settings.setBoolean(FREECAM_FEATURE_KEY, allowed);
-        FreecamIntegration.setBindingsEnabled(allowed);
-        if (!allowed) {
-            FreecamIntegration.forceDisable();
-        }
+        Settings.setBoolean(FREECAM_FEATURE_KEY, enabled);
+        FreecamIntegration.setBindingsEnabled(isFreecamGateEnabled());
     }
 
-    /** Apply saved state after BetterHitreg's settings have initialized. */
+    /** Run after BetterHitreg has loaded its settings. */
     public static void initialize() {
         onSettingsChanged();
     }
 
-    /** Reconcile every integrated control whenever one of the three switches changes. */
+    /** Reconcile runtime feature state without changing the user's saved feature choices. */
     public static synchronized void onSettingsChanged() {
         boolean unlocked = isAccessUnlocked();
         invokeStaticBoolean(CAMERA_BRIDGE, "setBindingsEnabled", unlocked);
         FreecamIntegration.setBindingsEnabled(isFreecamGateEnabled());
-
         if (!unlocked) {
-            disableIntegratedFeatures();
+            FreecamIntegration.forceDisable();
         }
     }
 
-    /** Emergency Mode is latched on and shuts down camera, visuals, ChestESP and Freecam. */
+    /** Internal safety-lock action. The lock itself is never described in the visible UI. */
     public static synchronized void emergencyDisable() {
         Settings.setBoolean(EMERGENCY_MODE_KEY, true);
-        disableIntegratedFeatures();
-        invokeStatic(CAMERA_BRIDGE, "forceDisable");
-        FreecamIntegration.forceDisable();
-    }
-
-    private static void disableIntegratedFeatures() {
-        Settings.setBoolean(FREECAM_FEATURE_KEY, false);
-        invokeStaticBoolean(CAMERA_BRIDGE, "setBindingsEnabled", false);
-        FreecamIntegration.setBindingsEnabled(false);
-        invokeStatic("net.reentityoutliner.config.ShadowQuestsGate",
-                "emergencyDisableVisuals");
-        invokeStaticBoolean("net.reentityoutliner.config.ChestEspBridge",
-                "setEnabled", false);
-    }
-
-    private static void invokeStatic(String className, String methodName) {
-        try {
-            Class<?> type = Class.forName(className);
-            type.getMethod(methodName).invoke(null);
-        } catch (ReflectiveOperationException | LinkageError ignored) {
-            // A feature may not have initialized yet.
-        }
+        onSettingsChanged();
     }
 
     private static void invokeStaticBoolean(String className, String methodName, boolean value) {
@@ -92,7 +62,7 @@ public final class AddonGate {
             Class<?> type = Class.forName(className);
             type.getMethod(methodName, boolean.class).invoke(null, value);
         } catch (ReflectiveOperationException | LinkageError ignored) {
-            // A feature may not have initialized yet.
+            // The integrated module may not have initialized yet.
         }
     }
 }

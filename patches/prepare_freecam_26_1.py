@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Patch Freecam 26.1 to obey BetterHitreg's two-switch gate and Controls visibility."""
+"""Prepare Freecam 1.6.1 for BetterHitreg's permission gate on Minecraft 26.1."""
 from pathlib import Path
 import sys
 
@@ -17,7 +17,6 @@ def replace_once(relative_path: str, old: str, new: str) -> None:
     path.write_text(source.replace(old, new, 1), encoding="utf-8")
 
 
-# Build the Freecam Fabric project for the 26.1 source set.
 replace_once(
     "stonecutter.gradle.kts",
     'stonecutter active "26.4"',
@@ -29,16 +28,33 @@ freecam = "common/src/main/java/net/xolt/freecam/Freecam.java"
 replace_once(
     freecam,
     """    public static void preTick(Minecraft mc) {
-        // Disable if the previous tick asked us to,""",
+        // Disable if the previous tick asked us to,
+        // or Freecam is restricted on the current server
+        if ((disableNextTick || isRestrictedOnServer()) && isEnabled()) {
+            toggle();
+        }
+        disableNextTick = false;""",
     """    public static void preTick(Minecraft mc) {
         if (!isIntegratedSuiteEnabled()) {
-            if (isEnabled()) {
-                forceDisableForIntegratedSuite();
-            }
+            if (isEnabled()) forceDisableForIntegratedSuite();
+            disableNextTick = false;
             return;
         }
 
-        // Disable if the previous tick asked us to,""",
+        // A blacklist must force teardown directly. toggle() refuses to activate on a
+        // restricted server, so using toggle() here left the camera stuck and spammed chat.
+        if (isRestrictedOnServer() && isEnabled()) {
+            boolean tripod = tripodEnabled;
+            forceDisableForIntegratedSuite();
+            ServerData server = MC.getCurrentServer();
+            if (server != null && ((tripod && ModConfig.get().shouldNotifyTripod())
+                    || (!tripod && ModConfig.get().shouldNotifyFreecam()))) {
+                sendOverlayMessage(Component.translatable("freecam.msg.restricted.server", server.ip));
+            }
+        }
+
+        if (disableNextTick && isEnabled()) forceDisableForIntegratedSuite();
+        disableNextTick = false;""",
 )
 
 replace_once(
@@ -48,9 +64,7 @@ replace_once(
     }""",
     """    public static void postTick(Minecraft mc) {
         if (!isIntegratedSuiteEnabled()) {
-            if (isEnabled()) {
-                forceDisableForIntegratedSuite();
-            }
+            if (isEnabled()) forceDisableForIntegratedSuite();
             return;
         }
         ModBindings.forEach(Tickable::tick);
@@ -66,11 +80,7 @@ replace_once(
         tripods.clear();
     }""",
     """    public static void onDisconnect() {
-        if (!isIntegratedSuiteEnabled()) {
-            forceDisableForIntegratedSuite();
-        } else if (isEnabled()) {
-            toggle();
-        }
+        forceDisableForIntegratedSuite();
         tripods.clear();
     }""",
 )
@@ -81,6 +91,7 @@ replace_once(
         boolean activated = false;""",
     """    public static boolean activateTripodHandler() {
         if (!isIntegratedSuiteEnabled()) {
+            forceDisableForIntegratedSuite();
             return false;
         }
         boolean activated = false;""",
@@ -91,25 +102,33 @@ replace_once(
     """    public static boolean resetTripodHandler() {
         boolean reset = false;""",
     """    public static boolean resetTripodHandler() {
-        if (!isIntegratedSuiteEnabled()) {
-            return false;
-        }
+        if (!isIntegratedSuiteEnabled()) return false;
         boolean reset = false;""",
 )
 
 replace_once(
     freecam,
     """    public static void toggle() {
-        if (isRestrictedOnServer()) {""",
+        if (isRestrictedOnServer()) {
+            if (ModConfig.get().shouldNotifyFreecam()) {
+                sendOverlayMessage(Component.translatable("freecam.msg.restricted.server", MC.getCurrentServer().ip));
+            }
+            return;
+        }""",
     """    public static void toggle() {
         if (!isIntegratedSuiteEnabled()) {
-            if (isEnabled()) {
-                forceDisableForIntegratedSuite();
-            }
+            forceDisableForIntegratedSuite();
             return;
         }
 
-        if (isRestrictedOnServer()) {""",
+        if (isRestrictedOnServer()) {
+            if (isEnabled()) forceDisableForIntegratedSuite();
+            ServerData server = MC.getCurrentServer();
+            if (server != null && ModConfig.get().shouldNotifyFreecam()) {
+                sendOverlayMessage(Component.translatable("freecam.msg.restricted.server", server.ip));
+            }
+            return;
+        }""",
 )
 
 replace_once(
@@ -118,13 +137,28 @@ replace_once(
         if (tripod == TripodSlot.NONE) {""",
     """    private static void toggleTripod(TripodSlot tripod) {
         if (!isIntegratedSuiteEnabled()) {
-            if (isEnabled()) {
-                forceDisableForIntegratedSuite();
-            }
+            forceDisableForIntegratedSuite();
             return;
         }
-
         if (tripod == TripodSlot.NONE) {""",
+)
+
+replace_once(
+    freecam,
+    """        if (isRestrictedOnServer()) {
+            if (ModConfig.get().shouldNotifyTripod()) {
+                sendOverlayMessage(Component.translatable("freecam.msg.restricted.server", MC.getCurrentServer().ip));
+            }
+            return;
+        }""",
+    """        if (isRestrictedOnServer()) {
+            if (isEnabled()) forceDisableForIntegratedSuite();
+            ServerData server = MC.getCurrentServer();
+            if (server != null && ModConfig.get().shouldNotifyTripod()) {
+                sendOverlayMessage(Component.translatable("freecam.msg.restricted.server", server.ip));
+            }
+            return;
+        }""",
 )
 
 replace_once(
@@ -139,127 +173,88 @@ replace_once(
     freecam,
     """    public static void toggleOutline() {
         if (!isEnabled()) {""",
-    """    /** Restore the player camera and controls even if the integration gate was just closed. */
+    """    public static void toggleOutline() {
+        if (!isIntegratedSuiteEnabled() || !isEnabled()) {""",
+)
+
+replace_once(
+    freecam,
+    """    @ApiStatus.AvailableSince("0.2.2")
+    public static boolean isEnabled() {""",
+    """    /** Restores the real player camera and controls even if the server forbids Freecam. */
     public static void forceDisableForIntegratedSuite() {
-        if (tripodEnabled) {
-            if (freeCamera != null) {
-                onDisableTripod();
-            }
-            tripodEnabled = false;
-            onDisabled();
-        } else if (freecamEnabled) {
-            if (freeCamera != null) {
-                onDisableFreecam();
-            }
-            freecamEnabled = false;
-            onDisabled();
+        if (tripodEnabled && freeCamera != null) {
+            onDisableTripod();
+        } else if (freecamEnabled && freeCamera != null) {
+            onDisableFreecam();
+        } else if (freeCamera != null) {
+            onDisable();
         }
+
+        tripodEnabled = false;
+        freecamEnabled = false;
+        playerControlEnabled = false;
+        disableNextTick = false;
+        outlineEnabled = false;
+
+        if (MC.player != null && playerInput != null) {
+            MC.player.input = playerInput;
+        }
+        if (freeCamera != null) {
+            freeCamera.despawn();
+            freeCamera = null;
+        }
+        MC.setCameraEntity(MC.player);
+        playerInput = null;
+        dummyPlayerInput = null;
+        onDisabled();
     }
 
     private static boolean isIntegratedSuiteEnabled() {
         try {
             Class<?> gate = Class.forName("you.jass.betterhitreg.AddonGate");
-            return Boolean.TRUE.equals(gate.getMethod("isAccessUnlocked").invoke(null));
+            return Boolean.TRUE.equals(gate.getMethod("isFreecamGateEnabled").invoke(null));
         } catch (ReflectiveOperationException | LinkageError exception) {
             return false;
         }
     }
 
-    public static void toggleOutline() {
-        if (!isIntegratedSuiteEnabled() || !isEnabled()) {""",
+    @ApiStatus.AvailableSince("0.2.2")
+    public static boolean isEnabled() {""",
 )
 
-# Replace the Fabric entrypoint: its Freecam key mappings exist only while both
-# BetterHitreg checkboxes are enabled. Removing mappings from KeyMapping.ALL
-# makes them disappear from the Controls screen rather than merely disabling them.
-fabric_entrypoint = ROOT / "fabric/src/main/java/net/xolt/freecam/fabric/FreecamFabric.java"
-fabric_entrypoint.write_text("""package net.xolt.freecam.fabric;
-
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.minecraft.client.KeyMapping;
-import net.xolt.freecam.Freecam;
-import net.xolt.freecam.config.ModBindings;
-import net.xolt.freecam.config.ModConfig;
-import net.xolt.freecam.mixins.KeyMappingAccessor;
-
-import java.util.Map;
-
-public class FreecamFabric implements ClientModInitializer {
-    private static boolean initialized;
-    private static boolean requestedGateEnabled;
-    private static boolean mappingsRegistered;
-
-    @Override
-    public void onInitializeClient() {
-        ModConfig.setup();
-        initialized = true;
-        requestedGateEnabled = readBetterHitregGate();
-        synchronizeMappings();
-
-        ClientTickEvents.START_CLIENT_TICK.register(Freecam::preTick);
-        ClientTickEvents.END_CLIENT_TICK.register(Freecam::postTick);
-    }
-
-    /** Called reflectively by BetterHitreg whenever either consent switch changes. */
-    public static synchronized void setIntegrationGateEnabled(boolean enabled) {
-        requestedGateEnabled = enabled;
-        if (initialized) {
-            synchronizeMappings();
-        }
-    }
-
-    private static boolean readBetterHitregGate() {
+# Don't append a second render state for the player if Visuals already outlines that player.
+outline_mixin = ROOT / "common/src/main/java/net/xolt/freecam/mixins/EnablePlayerOutlineMixin.java"
+if outline_mixin.is_file():
+    source = outline_mixin.read_text(encoding="utf-8")
+    if "betterhitreg$visualPlayerOutlineActive" not in source:
+        source = source.replace(
+            "import net.minecraft.world.entity.Entity;\n",
+            "import net.minecraft.world.entity.Entity;\nimport net.minecraft.world.entity.EntityType;\n"
+        )
+        source = source.replace(
+            "if (Freecam.isEnabled() && Freecam.isOutlineEnabled()) {",
+            "if (Freecam.isEnabled() && Freecam.isOutlineEnabled() && !betterhitreg$visualPlayerOutlineActive()) {"
+        )
+        marker = '    @Inject(method = "extractVisibleEntities", at = @At("TAIL"))'
+        helper = """    @org.spongepowered.asm.mixin.Unique
+    private static boolean betterhitreg$visualPlayerOutlineActive() {
         try {
-            Class<?> gate = Class.forName("you.jass.betterhitreg.AddonGate");
-            return Boolean.TRUE.equals(gate.getMethod("isAccessUnlocked").invoke(null));
+            Class<?> config = Class.forName("net.reentityoutliner.config.ConfigManager");
+            return Boolean.TRUE.equals(config.getMethod("shouldOutlineEntityType", EntityType.class)
+                    .invoke(null, EntityType.PLAYER));
         } catch (ReflectiveOperationException | LinkageError exception) {
             return false;
         }
     }
 
-    private static void synchronizeMappings() {
-        boolean shouldRegister = requestedGateEnabled && readBetterHitregGate();
-        if (shouldRegister && !mappingsRegistered) {
-            ModBindings.forEach(KeyMappingHelper::registerKeyMapping);
-            mappingsRegistered = true;
-            KeyMapping.resetMapping();
-        } else if (!shouldRegister) {
-            Freecam.forceDisableForIntegratedSuite();
-            Map<String, KeyMapping> all = KeyMappingAccessor.betterhitreg$getAll();
-            all.keySet().removeIf(key -> key.startsWith("key.freecam."));
-            KeyMapping.resetMapping();
-            mappingsRegistered = false;
-        }
-    }
-}
-""", encoding="utf-8")
+"""
+        if source.count(marker) != 1:
+            raise SystemExit("EnablePlayerOutlineMixin.java: missing insertion point")
+        source = source.replace(marker, helper + marker, 1)
+        outline_mixin.write_text(source, encoding="utf-8")
 
-accessor = ROOT / "common/src/main/java/net/xolt/freecam/mixins/KeyMappingAccessor.java"
-accessor.parent.mkdir(parents=True, exist_ok=True)
-accessor.write_text("""package net.xolt.freecam.mixins;
-
-import net.minecraft.client.KeyMapping;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.gen.Accessor;
-
-import java.util.Map;
-
-@Mixin(KeyMapping.class)
-public interface KeyMappingAccessor {
-    @Accessor("ALL")
-    static Map<String, KeyMapping> betterhitreg$getAll() {
-        throw new AssertionError("Mixin accessor");
-    }
-}
-""", encoding="utf-8")
-
-replace_once(
-    "common/src/main/resources/freecam-common.mixins.json5",
-    '    "KeyMappingMixin",',
-    '    "KeyMappingMixin",\n    "KeyMappingAccessor",',
-)
-
+# Crucially, leave FreecamFabric.java unchanged: it registers all KeyMappings once at startup.
 print("Prepared Freecam for Minecraft 26.1.")
-print("Freecam controls are registered only while both BetterHitreg switches are ON.")
+print("Native key mappings register once; runtime access only gates actions.")
+print("Blacklist servers force camera teardown; duplicate player outline is avoided.")

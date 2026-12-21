@@ -1,61 +1,34 @@
 package you.jass.betterhitreg;
 
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.minecraft.client.KeyMapping;
-import net.xolt.freecam.config.ModBindings;
-import you.jass.betterhitreg.mixin.FreecamStateAccessor;
-import you.jass.betterhitreg.mixin.KeyMappingAccessor;
+import net.xolt.freecam.Freecam;
 
-import java.util.Map;
-
-/** Integrates Freecam's controls with the feature toggle in BetterHitreg's hidden menu. */
+/** Bridges BetterHitreg's hidden Freecam switch to Freecam's runtime state. */
 public final class FreecamIntegration {
     private static boolean initialized;
-    private static Boolean appliedEnabled;
 
     private FreecamIntegration() {
     }
 
-    /** Called at the end of FreecamFabric's original client initialization. */
+    /** Called after Freecam's original Fabric initializer has registered its key mappings. */
     public static synchronized void onFreecamInitialized() {
         initialized = true;
-        applyBindings(AddonGate.isFreecamGateEnabled());
-    }
-
-    /** Enables or removes Freecam's key mappings when the hidden-menu feature switch changes. */
-    public static synchronized void setBindingsEnabled(boolean enabled) {
-        if (initialized) {
-            applyBindings(enabled);
-        }
-    }
-
-    /** Restores the actual player camera/input state without using the user-facing toggle. */
-    public static synchronized void forceDisable() {
-        if (FreecamStateAccessor.betterhitreg$isTripodEnabled()) {
-            FreecamStateAccessor.betterhitreg$onDisableTripod();
-            FreecamStateAccessor.betterhitreg$setTripodEnabled(false);
-            FreecamStateAccessor.betterhitreg$onDisabled();
-        } else if (FreecamStateAccessor.betterhitreg$isFreecamEnabled()) {
-            FreecamStateAccessor.betterhitreg$onDisableFreecam();
-            FreecamStateAccessor.betterhitreg$setFreecamEnabled(false);
-            FreecamStateAccessor.betterhitreg$onDisabled();
-        }
-    }
-
-    private static void applyBindings(boolean enabled) {
-        if (appliedEnabled != null && appliedEnabled == enabled) {
-            return;
-        }
-
-        if (enabled) {
-            ModBindings.forEach(KeyMappingHelper::registerKeyMapping);
-        } else {
+        if (!AddonGate.isFreecamGateEnabled()) {
             forceDisable();
-            Map<String, KeyMapping> mappings = KeyMappingAccessor.betterhitreg$getAll();
-            mappings.keySet().removeIf(id -> id.startsWith("key.freecam."));
         }
+    }
 
-        KeyMapping.resetMapping();
-        appliedEnabled = enabled;
+    /**
+     * Key mappings are intentionally never removed or re-registered. Fabric locks registration
+     * after startup; the key actions are gated by FreecamGateMixin instead.
+     */
+    public static synchronized void setBindingsEnabled(boolean enabled) {
+        if (initialized && !enabled) {
+            forceDisable();
+        }
+    }
+
+    /** Restores the actual player camera and player input, even on a restricted server. */
+    public static synchronized void forceDisable() {
+        Freecam.forceDisableForIntegratedSuite();
     }
 }
