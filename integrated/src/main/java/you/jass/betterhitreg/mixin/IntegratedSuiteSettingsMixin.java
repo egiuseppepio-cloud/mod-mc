@@ -86,7 +86,7 @@ public abstract class IntegratedSuiteSettingsMixin {
                 10,
                 300,
                 Minecraft.getInstance().font,
-                "2. Safety Lock",
+                "2. Compatibility Mode",
                 checkboxTheme,
                 true,
                 Settings.getBoolean(AddonGate.EMERGENCY_MODE_KEY),
