@@ -299,19 +299,16 @@ replace_once(
         ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> PacketProcessor.clearDelayedSounds());
         ClientTickEvents.START_CLIENT_TICK.register(client -> tick());""",
 )
-# Enable the correct 26.1 main-level render callback; tolerate whitespace changes in upstream comments.
-import re
-render_path = ROOT / betterhitreg
-render_source = render_path.read_text(encoding="utf-8")
-render_source, render_count = re.subn(
-    r"(?m)^\\s*//\\s*LevelRenderEvents\\.END_MAIN\\.register\\(context -> \\{\\)\\s*\\n\\s*//\\s*Render\\.render\\(context\\.gameRenderer\\(\\)\\.getMainCamera\\(\\)\\);\\s*\\n\\s*//\\s*\\}\\);",
-    "        LevelRenderEvents.END_MAIN.register(context -> {\\n            Render.render(context.gameRenderer().getMainCamera());\\n        });",
-    render_source,
-    count=1,
+# Enable the 26.1 main-level render callback using the exact pinned-source block.
+replace_once(
+    betterhitreg,
+    """//        LevelRenderEvents.END_MAIN.register(context -> {
+        //            Render.render(context.gameRenderer().getMainCamera());
+        //        });""",
+    """        LevelRenderEvents.END_MAIN.register(context -> {
+            Render.render(context.gameRenderer().getMainCamera());
+        });""",
 )
-if render_count != 1:
-    raise SystemExit(f"{betterhitreg}: expected one commented 26.1 render callback, found {render_count}")
-render_path.write_text(render_source, encoding="utf-8")
 
 # Remove the coarse one-second player-damage suppression; keep explicit user setting only.
 # Make the delayed-sound queue safe against disconnect cleanup and packet callbacks.
