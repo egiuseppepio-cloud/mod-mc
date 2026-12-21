@@ -94,6 +94,10 @@ jobs:
           chmod +x upstream/gradlew
           chmod +x chestesp/gradlew
 
+      - name: Inspect Freecam Stonecutter projects and collection tasks
+        working-directory: freecam-source
+        run: ./gradlew --no-daemon projects --console=plain
+
       - name: Build patched BetterHitreg source
         working-directory: betterhitreg-source
         run: gradle --no-daemon --stacktrace build
