@@ -39,6 +39,8 @@ replace_once(
         defaults.setProperty("confirmServerPermission", "false");
         categories.put("integratedFreecam", "toggle");
         defaults.setProperty("integratedFreecam", "false");
+        categories.put("integratedGateV2Migrated", "toggle");
+        defaults.setProperty("integratedGateV2Migrated", "false");
 
         for (Style style : Style.values()) {""",
 )
