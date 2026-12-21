@@ -302,7 +302,7 @@ replace_once(
 # Enable the 26.1 main-level render callback using the exact pinned-source block.
 replace_once(
     betterhitreg,
-    """//        LevelRenderEvents.END_MAIN.register(context -> {
+    """        //        LevelRenderEvents.END_MAIN.register(context -> {
         //            Render.render(context.gameRenderer().getMainCamera());
         //        });""",
     """        LevelRenderEvents.END_MAIN.register(context -> {
