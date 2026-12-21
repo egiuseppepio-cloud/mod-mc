@@ -222,7 +222,7 @@ for config_name, (info, payload) in list(new_entries.items()):
     refmap = config.get("refmap")
     if refmap and refmap not in new_entries:
         config.pop("refmap", None)
-        new_entries[config_name] = (info, (json.dumps(config, indent=2) + "\\n").encode("utf-8"))
+        new_entries[config_name] = (info, (json.dumps(config, indent=2) + "\n").encode("utf-8"))
 
 if metadata is None or metadata.get("id")!="betterhitreg":
     raise SystemExit("Expected the sole BetterHitreg mod descriptor")
