@@ -50,6 +50,7 @@ if "you.jass.betterhitreg.IntegratedSuiteMod" not in main:
     main.append("you.jass.betterhitreg.IntegratedSuiteMod")
 
 manifest.setdefault("depends", {})["java"] = ">=25"
+manifest.setdefault("depends", {})["mixinextras"] = ">=0.5.5"
 
 mixin_name = "betterhitreg.mixins.json"
 mixin_bytes = None

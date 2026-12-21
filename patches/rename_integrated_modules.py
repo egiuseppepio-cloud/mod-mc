@@ -165,7 +165,7 @@ def rewrite_mixin(name,data):
         op=old_pkg.replace(".","/"); np=new_pkg.replace(".","/")
         for key in ("mixins","client","server"):
             if isinstance(cfg.get(key),list):
-                cfg[key]=[map_internal(op+"/"+v).rsplit("/",1)[-1] if isinstance(v,str) else v for v in cfg[key]]
+                cfg[key]=list(dict.fromkeys(map_internal(op+"/"+v).rsplit("/",1)[-1] if isinstance(v,str) else v for v in cfg[key]))
     if isinstance(cfg.get("plugin"),str): cfg["plugin"]=map_dotted(cfg["plugin"])
     if isinstance(cfg.get("refmap"),str): cfg["refmap"]=FILE_RENAMES.get(cfg["refmap"],cfg["refmap"])
     return (json.dumps(cfg,indent=2)+"\n").encode()
@@ -213,6 +213,16 @@ for info,old_data in original:
     ni.compress_type=info.compress_type; ni.comment=info.comment; ni.extra=info.extra
     ni.external_attr=info.external_attr; ni.internal_attr=info.internal_attr
     new_entries[new_name]=(ni,data)
+
+# Remove optional refmap pointers if the referenced map was not produced by the source build.
+for config_name, (info, payload) in list(new_entries.items()):
+    if not config_name.endswith(".mixins.json"):
+        continue
+    config = json.loads(payload.decode("utf-8"))
+    refmap = config.get("refmap")
+    if refmap and refmap not in new_entries:
+        config.pop("refmap", None)
+        new_entries[config_name] = (info, (json.dumps(config, indent=2) + "\\n").encode("utf-8"))
 
 if metadata is None or metadata.get("id")!="betterhitreg":
     raise SystemExit("Expected the sole BetterHitreg mod descriptor")
