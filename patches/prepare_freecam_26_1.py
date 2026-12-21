@@ -254,22 +254,8 @@ if outline_mixin.is_file():
         source = source.replace(marker, helper + marker, 1)
         outline_mixin.write_text(source, encoding="utf-8")
 
-# Notify BetterHitreg after the original one-time key registration has finished.
-# This does not register/unregister any binding; it only enables immediate gate shutdown.
-replace_once(
-    "fabric/src/main/java/net/xolt/freecam/fabric/FreecamFabric.java",
-    """        ModBindings.forEach(KeyMappingHelper::registerKeyMapping);
-        ClientTickEvents.START_CLIENT_TICK.register(Freecam::preTick);""",
-    """        ModBindings.forEach(KeyMappingHelper::registerKeyMapping);
-        try {
-            Class<?> integration = Class.forName("you.jass.betterhitreg.FreecamIntegration");
-            integration.getMethod("onFreecamInitialized").invoke(null);
-        } catch (ReflectiveOperationException | LinkageError ignored) {
-            // The upstream Freecam initializer remains usable outside the integrated suite.
-        }
-        ClientTickEvents.START_CLIENT_TICK.register(Freecam::preTick);""",
-)
-
+# FreecamFabricMixin already notifies the integration at TAIL, after the
+# original one-time key registrations. Do not patch the upstream entrypoint again.
 # The original FreecamFabric initializer is preserved otherwise: every key is registered once.
 print("Prepared Freecam for Minecraft 26.1.")
 print("Native key mappings register once; runtime access only gates actions.")
