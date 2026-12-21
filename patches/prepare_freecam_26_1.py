@@ -20,7 +20,7 @@ def replace_once(relative_path: str, old: str, new: str) -> None:
 replace_once(
     "stonecutter.gradle.kts",
     'stonecutter active "26.4"',
-    'stonecutter active "26.1"',
+    'stonecutter active "26.1:26.1.2"',
 )
 
 freecam = "common/src/main/java/net/xolt/freecam/Freecam.java"
