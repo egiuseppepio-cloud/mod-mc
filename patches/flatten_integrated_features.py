@@ -382,7 +382,7 @@ if "mixinextras" not in required_external_mods:
 dependencies = parent_metadata.setdefault("depends", {})
 if not isinstance(dependencies, dict):
     fail("BetterHitreg fabric.mod.json has an invalid 'depends' section.")
-dependencies["mixinextras"] = ">=0.4.1"
+dependencies["mixinextras"] = ">=0.5.5"
 
 for expected_group, expected_values in {
     "main": [
@@ -546,7 +546,7 @@ try:
         assert all(path in names for path in EXPECTED_MIXINS)
         assert "mixinextras.init.mixins.json" not in names
         assert not any(path.startswith("com/llamalad7/mixinextras/") for path in names)
-        assert final_metadata["depends"]["mixinextras"] == ">=0.4.1"
+        assert final_metadata["depends"]["mixinextras"] == ">=0.5.5"
         assert "net.reentityoutliner.ReEntityOutliner" in final_metadata["entrypoints"]["main"]
         assert "net.wimods.chestesp.ChestEspModInitializer" in final_metadata["entrypoints"]["main"]
         assert "net.xolt.freecam.fabric.FreecamFabric" in final_metadata["entrypoints"]["client"]
