@@ -300,10 +300,13 @@ replace_once(
 # Enable the correct 26.1 main-level render callback; WorldMixin is empty and no longer needed.
 replace_once(
     betterhitreg,
-    """//import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;""",
-    """import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;""",
-)
-replace_once(
+    """//        LevelRenderEvents.END_MAIN.register(context -> {
+ //            Render.render(context.gameRenderer().getMainCamera());
+ //        });""",
+    """        LevelRenderEvents.END_MAIN.register(context -> {
+            Render.render(context.gameRenderer().getMainCamera());
+        });""",
+)replace_once(
     betterhitreg,
     """//        LevelRenderEvents.END_MAIN.register(context -> {
  //            Render.render(context.gameRenderer().getMainCamera());
