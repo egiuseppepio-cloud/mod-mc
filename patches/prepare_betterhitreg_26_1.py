@@ -80,6 +80,12 @@ replace_once(
 )
 replace_once(
     style,
+    "Settings.setInt(opacityKey(), opacity);",
+    "Settings.setInt(opacityKey(), this.opacity);",
+)
+
+replace_once(
+    style,
     """    public static void updateAll() {
         for (Style style : Style.values()) style.update();
     }""",
@@ -300,8 +306,8 @@ replace_once(
 replace_once(
     betterhitreg,
     """//        LevelRenderEvents.END_MAIN.register(context -> {
- //            Render.render(context.gameRenderer().getMainCamera());
- //        });""",
+        //            Render.render(context.gameRenderer().getMainCamera());
+        //        });""",
     """        LevelRenderEvents.END_MAIN.register(context -> {
             Render.render(context.gameRenderer().getMainCamera());
         });""",
