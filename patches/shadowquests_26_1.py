@@ -111,7 +111,8 @@ replace_once(
             boolean matchesAllTokens = true;""",
 )
 
-# Player ESP uses its own per-entity setting and is independent of mob outlines.\n# Player ESP has its own setting and does not depend on the global mob-outline switch.
+# Player ESP has an independent per-entity preference, but all runtime use still requires
+# the BetterHitreg suite gate. Locked keys are consumed without changing stored settings.
 replace_once(
     "common/src/main/java/net/reentityoutliner/config/ConfigManager.java",
     """    public static void setOutliningEntities(boolean value) {
@@ -177,29 +178,7 @@ replace_once(
         }""",
 )
 
-    """    public static boolean shouldOutlineEntityType(EntityType<?> entityType) {
-        EntityTypesProperties settings = getOrCreateEntityProperties(entityType);
-        if (settings == null || !settings.outlined) {
-            return false;
-        }
-        // Player ESP is independent; regular entity outlines still use the master switch.
-        return entityType == EntityType.PLAYER || outliningEntities;
-    }
-
-    public static Path ConfigPath = null;""",
-)
-replace_once(
-    "common/src/main/java/net/reentityoutliner/mixin/MixinEntity.java",
-    "if (isOutliningEntities()) {",
-    "if (ConfigManager.shouldOutlineEntityType(this.getType())) {",
-)
-replace_once(
-    "common/src/main/java/net/reentityoutliner/mixin/MixinMinecraft.java",
-    "if (isOutliningEntities()){",
-    "if (ConfigManager.shouldOutlineEntityType(entity.getType())){",
-)
-
-# Add the two new screens to the common source set.
+# Add the password-protected screens and bridge classes to the common source set.
 destination = ROOT / JAVA_TARGET
 destination.mkdir(parents=True, exist_ok=True)
 for source_name in ("ShadowQuestsGate.java", "ShadowQuestsPlayersScreen.java", "ChestEspBridge.java", "FreecamBridge.java"):
@@ -209,39 +188,5 @@ for source_name in ("ShadowQuestsGate.java", "ShadowQuestsPlayersScreen.java", "
     shutil.copy2(source, destination / source_name)
 
 print("Prepared ShadowQuests for Minecraft 26.1 (Fabric)")
-print("Minecraft: 26.1 | Fabric API: 0.145.1+26.1 | Loader: 0.18.5 | Java: 25")
-print("Player entities are hidden from the normal selector and require the password gate.")
-    """    public static boolean shouldOutlineEntityType(EntityType<?> entityType) {
-        EntityTypesProperties settings = getOrCreateEntityProperties(entityType);
-        if (settings == null || !settings.outlined) {
-            return false;
-        }
-        // Player ESP is independent; regular entity outlines still use the master switch.
-        return entityType == EntityType.PLAYER || outliningEntities;
-    }
-
-    public static Path ConfigPath = null;""",
-)
-replace_once(
-    "common/src/main/java/net/reentityoutliner/mixin/MixinEntity.java",
-    "if (isOutliningEntities()) {",
-    "if (ConfigManager.shouldOutlineEntityType(this.getType())) {",
-)
-replace_once(
-    "common/src/main/java/net/reentityoutliner/mixin/MixinMinecraft.java",
-    "if (isOutliningEntities()){",
-    "if (ConfigManager.shouldOutlineEntityType(entity.getType())){",
-)
-
-# Add the two new screens to the common source set.
-destination = ROOT / JAVA_TARGET
-destination.mkdir(parents=True, exist_ok=True)
-for source_name in ("ShadowQuestsGate.java", "ShadowQuestsPlayersScreen.java", "ChestEspBridge.java", "FreecamBridge.java"):
-    source = RECIPE / "shadowquests" / source_name
-    if not source.is_file():
-        raise SystemExit(f"Missing source addition: {source}")
-    shutil.copy2(source, destination / source_name)
-
-print("Prepared ShadowQuests for Minecraft 26.1 (Fabric)")
-print("Minecraft: 26.1 | Fabric API: 0.145.1+26.1 | Loader: 0.18.5 | Java: 25")
-print("Player entities are hidden from the normal selector and require the password gate.")
+print("Visuals hotkeys and outline rendering are gated without overwriting user preferences.")
+print("Player entities remain hidden from the normal selector and require the password gate.")
