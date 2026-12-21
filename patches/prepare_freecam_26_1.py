@@ -189,6 +189,16 @@ replace_once(
             onDisableFreecam();
         } else if (freeCamera != null) {
             onDisable();
+        } else {
+            // Recover safely even if a partial activation left flags/input behind.
+            MC.smartCull = true;
+            MC.setCameraEntity(MC.player);
+            if (MC.player != null && playerInput != null) {
+                MC.player.input = playerInput;
+            }
+            playerControlEnabled = false;
+            playerInput = null;
+            dummyPlayerInput = null;
         }
 
         tripodEnabled = false;
@@ -196,6 +206,7 @@ replace_once(
         playerControlEnabled = false;
         disableNextTick = false;
         outlineEnabled = false;
+        activeTripod = TripodSlot.NONE;
 
         if (MC.player != null && playerInput != null) {
             MC.player.input = playerInput;
@@ -204,6 +215,7 @@ replace_once(
             freeCamera.despawn();
             freeCamera = null;
         }
+        MC.smartCull = true;
         MC.setCameraEntity(MC.player);
         playerInput = null;
         dummyPlayerInput = null;
