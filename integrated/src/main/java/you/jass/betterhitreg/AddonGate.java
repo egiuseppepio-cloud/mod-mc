@@ -8,6 +8,7 @@ public final class AddonGate {
     public static final String EMERGENCY_MODE_KEY = "integratedEmergencyMode";
     public static final String SERVER_PERMISSION_KEY = "confirmServerPermission";
     public static final String FREECAM_FEATURE_KEY = "integratedFreecam";
+    private static final String GATE_MIGRATION_KEY = "integratedGateV2Migrated";
     private static final String CAMERA_BRIDGE =
             "you.jass.betterhitreg.IntegratedModuleBridge";
 
@@ -38,6 +39,12 @@ public final class AddonGate {
 
     /** Run after BetterHitreg has loaded its settings. */
     public static void initialize() {
+        // Older builds accidentally latched the second switch ON when switch 1 or 3 was turned off.
+        // Clear only that legacy state once; later user choices are persisted normally.
+        if (!Settings.getBoolean(GATE_MIGRATION_KEY)) {
+            Settings.setBoolean(EMERGENCY_MODE_KEY, false);
+            Settings.setBoolean(GATE_MIGRATION_KEY, true);
+        }
         onSettingsChanged();
     }
 
