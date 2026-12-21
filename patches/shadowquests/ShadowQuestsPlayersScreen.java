@@ -95,18 +95,10 @@ public final class ShadowQuestsPlayersScreen extends Screen {
                 .pos(left, top + 120)
                 .build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Emergency Mode - Disable All"), button -> {
-                    ShadowQuestsGate.emergencyDisableSuite();
-                    button.setMessage(Component.literal("Emergency Mode Active"));
-                })
-                .size(230, 20)
-                .pos(left, top + 144)
-                .build());
-
         this.addRenderableWidget(Button.builder(Component.literal("Back"), button ->
                         Minecraft.getInstance().setScreen(parent))
                 .size(230, 20)
-                .pos(left, top + 168)
+                .pos(left, top + 144)
                 .build());
     }
 

@@ -42,32 +42,18 @@ public final class ShadowQuestsGate extends Screen {
         }
     }
 
-    /** Disables all entity outlines, including the independent player outline. */
+    /** Keeps user Visuals settings intact; access checks mask their runtime effect. */
     public static void emergencyDisableVisuals() {
-        ConfigManager.setOutliningEntities(false);
-        for (net.reentityoutliner.util.EntityTypesProperties settings
-                : ConfigManager.outlinedEntityTypes.values()) {
-            if (settings != null) {
-                settings.outlined = false;
-            }
-        }
-        net.reentityoutliner.util.EntityTypesProperties player =
-                ConfigManager.getOrCreateEntityProperties(EntityType.PLAYER);
-        if (player != null) {
-            player.outlined = false;
-        }
-        ConfigManager.save();
+        // Deliberately do not modify or persist the user's entity outline preferences.
     }
 
-    /** Called by Emergency Mode in BetterHitreg's hidden feature menu. */
+    /** Internal safety-lock action retained for API compatibility; no emergency button is shown. */
     public static void emergencyDisableSuite() {
         try {
             Class<?> gate = Class.forName("you.jass.betterhitreg.AddonGate");
             gate.getMethod("emergencyDisable").invoke(null);
-        } catch (ReflectiveOperationException | LinkageError exception) {
+        } catch (ReflectiveOperationException | LinkageError ignored) {
             emergencyDisableVisuals();
-            ChestEspBridge.setEnabled(false);
-            FreecamBridge.emergencyDisable();
         }
     }
 

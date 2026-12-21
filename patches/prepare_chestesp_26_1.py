@@ -27,6 +27,74 @@ replace_once(
     "public boolean enable = false;",
 )
 
+# Runtime access is masked by BetterHitreg. Preserve the ChestESP preference on disk
+# while locked so it becomes active again when the suite gate is reopened.
+replace_once(
+    "src/main/java/net/wimods/chestesp/ChestEspMod.java",
+    """\tprivate boolean enabled;""",
+    """\tprivate boolean enabled;
+
+    private static boolean betterhitregSuiteEnabled()
+    {
+        try
+        {
+            Class<?> gate = Class.forName("you.jass.betterhitreg.AddonGate");
+            return Boolean.TRUE.equals(gate.getMethod("isAccessUnlocked").invoke(null));
+        } catch (ReflectiveOperationException | LinkageError exception)
+        {
+            return false;
+        }
+    }""",
+)
+
+replace_once(
+    "src/main/java/net/wimods/chestesp/ChestEspMod.java",
+    """\tpublic void setEnabled(boolean enabled)
+\t{
+\t\tif(this.enabled == enabled)""",
+    """\tpublic void setEnabled(boolean enabled)
+\t{
+\t\tif(!betterhitregSuiteEnabled())
+\t\t\treturn;
+\t\tif(this.enabled == enabled)""",
+)
+
+replace_once(
+    "src/main/java/net/wimods/chestesp/ChestEspMod.java",
+    """\tpublic boolean shouldCancelViewBobbing()
+\t{
+\t\treturn enabled && configHolder.get().style.hasLines();
+\t}""",
+    """\tpublic boolean shouldCancelViewBobbing()
+\t{
+\t\treturn betterhitregSuiteEnabled() && enabled && configHolder.get().style.hasLines();
+\t}""",
+)
+
+replace_once(
+    "src/main/java/net/wimods/chestesp/ChestEspMod.java",
+    """\tpublic void onRender(PoseStack matrixStack, float partialTicks)
+\t{
+\t\tgroups.entityGroups.stream()""",
+    """\tpublic void onRender(PoseStack matrixStack, float partialTicks)
+\t{
+\t\tif(!isEnabled())
+\t\t\treturn;
+\t\tgroups.entityGroups.stream()""",
+)
+
+replace_once(
+    "src/main/java/net/wimods/chestesp/ChestEspMod.java",
+    """\tpublic boolean isEnabled()
+\t{
+\t\treturn enabled;
+\t}""",
+    """\tpublic boolean isEnabled()
+\t{
+\t\treturn betterhitregSuiteEnabled() && enabled;
+\t}""",
+)
+
 # Disable optional usage analytics in this integrated build.
 replace_once(
     "src/main/java/net/wimods/chestesp/util/PlausibleAnalytics.java",
