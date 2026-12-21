@@ -306,14 +306,6 @@ replace_once(
     """        LevelRenderEvents.END_MAIN.register(context -> {
             Render.render(context.gameRenderer().getMainCamera());
         });""",
-)replace_once(
-    betterhitreg,
-    """//        LevelRenderEvents.END_MAIN.register(context -> {
- //            Render.render(context.gameRenderer().getMainCamera());
- //        });""",
-    """        LevelRenderEvents.END_MAIN.register(context -> {
-            Render.render(context.gameRenderer().getMainCamera());
-        });""",
 )
 
 # Remove the coarse one-second player-damage suppression; keep explicit user setting only.
