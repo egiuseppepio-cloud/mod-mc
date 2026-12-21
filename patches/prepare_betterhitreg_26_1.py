@@ -281,8 +281,7 @@ replace_once(
 betterhitreg = "src/main/java/you/jass/betterhitreg/BetterHitreg.java"
 replace_once(
     betterhitreg,
-    """import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;""",
+    """import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;""",
     """import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;""",
